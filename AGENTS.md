@@ -1,8 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to coding agents working in this repository. It is
-the only agent-guidance file — the old `CLAUDE.md` was removed; do not recreate
-it.
+This file provides guidance to coding agents working in this repository.
 
 ## Project Overview
 
@@ -44,11 +42,7 @@ uv run vowels diphthongs <session> --dialect RP
 
 ### Dialect
 
-The plot and report commands take `--dialect` / `-d` (`GA` or `RP`, default
-`GA`) — see [Per-speaker diphthong detection](#per-speaker-diphthong-detection).
-It sets the classification prior and baseline, so it belongs on any command that
-reads the parquet into points: `plot`, `bark`, `projections`, `diphthongs`, and
-`run`. `silences`/`label`/`formants` do not take it.
+The plot and report commands take `--dialect` / `-d` (`GA` or `RP`, default `GA`) — see [Per-speaker diphthong detection](#per-speaker-diphthong-detection). It sets the classification prior and baseline, so it belongs on any command that reads the parquet into points: `plot`, `bark`, `projections`, `diphthongs`, and `run`. `silences`/`label`/`formants` do not take it.
 
 ```zsh
 uv run vowels run <session> --dialect RP
@@ -57,14 +51,11 @@ uv run vowels plot <session> -d GA
 
 ### Reading-list prompter
 
-`src/vowels/record_audio.py` is a Tkinter word prompter for recording sessions:
-it reads the `word` column of a labels CSV and pages through it one word at a
-time (space/enter/→ next, ← back, esc quit). It is **not** wired into the
-`vowels` Typer app — run it as a module.
+`src/vowels/record_audio.py` is a Tkinter word prompter for recording sessions: it reads the `word` column of a labels CSV and pages through it one word at a time (space/enter/→ next, ← back, esc quit). It is **not** wired into the `vowels` Typer app — run it as a module.
 
 ```zsh
-uv run python -m vowels.record_audio            # defaults to data/labels.csv
-uv run python -m vowels.record_audio sessions/session5/labels.csv
+uv run -m vowels.record_audio            # defaults to data/labels.csv
+uv run -m vowels.record_audio sessions/session5/labels.csv
 ```
 
 ### Dependencies and checks
@@ -87,7 +78,7 @@ library only — nothing exercises the Typer CLI.
 
 1. **Input**: `sessions/<session>/<session>.wav` (audio) + `labels.csv` (`syllable,set,word`), resolved by `paths.labels_file`: `sessions/<session>/labels.csv` first, falling back to `data/labels.csv`.
 
-   `labels.read_labels` turns each row into a pipeline label via `row_to_label`: `("2" if syllable == 2 else "") + set + "_" + word`. Set names are taken verbatim — never normalise the case. `syllable` outside `{1, 2}` raises, since the label grammar has no spelling for it. The same CSV feeds the reading-list prompter (`record_audio`), which reads only the `word` column.
+    `labels.read_labels` turns each row into a pipeline label via `row_to_label`: `("2" if syllable == 2 else "") + set + "_" + word`. Set names are taken verbatim — never normalise the case. `syllable` outside `{1, 2}` raises, since the label grammar has no spelling for it. The same CSV feeds the reading-list prompter (`record_audio`), which reads only the `word` column.
 
 2. **`silences`**: Runs Praat's "To TextGrid (silences)" on the audio to create `<session>.TextGrid` with "silent" and "sounding" intervals. Tune `--min-sounding-interval` if the detected interval count doesn't match the number of labels.
 
@@ -96,11 +87,11 @@ library only — nothing exercises the Typer CLI.
 4. **`formants`**: Extracts F1/F2/F3 by tracking the full formant trajectory per labeled vowel interval (fasttrackpy, auto-selected ceiling) and saves the whole trajectory (many rows per token) to `<session>_formants.parquet` — the single source of truth. It does **not** generate plots. Steady-state (minimum-velocity) collapse to one representative point per token happens later, in-memory, when a plot command loads the parquet via `aggregate.load_points`.
 
 5. **`plot` / `bark` / `projections`**: Each reads `<session>_formants.parquet`, collapses to steady-state points, and writes one interactive HTML plot:
-   - `plot` → `<session>_vowel_space.html` — F1/F2 scatter plot with ellipses and mean markers
-   - `bark` → `<session>_bark_space.html` — 3D Bark Z vowel space (Openness × Frontness × Roundness)
-   - `projections` → `<session>_bark_projections.html` — three 2D Bark projections
+    - `plot` → `<session>_vowel_space.html` — F1/F2 scatter plot with ellipses and mean markers
+    - `bark` → `<session>_bark_space.html` — 3D Bark Z vowel space (Openness × Frontness × Roundness)
+    - `projections` → `<session>_bark_projections.html` — three 2D Bark projections
 
-   Whether a set is drawn as one point or a `:1`→`:2` diphthong arrow is decided per speaker (see below), not hardcoded, so each of these accepts `--dialect`.
+    Whether a set is drawn as one point or a `:1`→`:2` diphthong arrow is decided per speaker (see below), not hardcoded, so each of these accepts `--dialect`.
 
 6. **`diphthongs`**: Reads the parquet and prints the per-set classification table (`set, n, score, canonical, final, flipped`) plus the baseline line, so the mono/diphthong calls and any flips from the dialect prior are inspectable. It does not re-extract or write plots. Takes `--dialect`.
 
@@ -130,6 +121,6 @@ Mixed-case set names (`haPPY`, `coMMA`, `leTTER`) must be entered with exact cas
 
 ## Gotchas
 
-- **Typer cannot see through PEP 695 `type` aliases.** `cli.py` deliberately declares `DialectOption` with a plain assignment. Rewriting it as `type DialectOption = ...` makes Typer 0.27 fail to build *every* command — `vowels --help` included — with `RuntimeError: Type not yet supported`.
+- **Typer cannot see through PEP 695 `type` aliases.** `cli.py` deliberately declares `DialectOption` with a plain assignment. Rewriting it as `type DialectOption = ...` makes Typer 0.27 fail to build _every_ command — `vowels --help` included — with `RuntimeError: Type not yet supported`.
 - **The test suite never touches the CLI or the data files.** All 59 tests are library-level, so a green `just i` does not mean `vowels run` works. Smoke-test a real session (`uv run vowels diphthongs session5`, `uv run vowels plot session5`) after touching `cli.py`, `paths.py`, or the plot modules.
 - **`sessions/` holds committed outputs.** Running the pipeline overwrites tracked TextGrids and HTML; `git checkout -- sessions/<session>` after a smoke test unless you meant to update them.

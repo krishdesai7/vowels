@@ -1,41 +1,89 @@
 [project]
-name = "vowels"
-version = "0.1.0"
-description = "Vowel formant analysis toolkit with Praat and Parselmouth"
-readme = "README.md"
-requires-python = ">=3.14"
-dependencies = [
-    "altair>=6.2.1",
+  name            = "vowels"
+  version         = "0.1.0"
+  description     = "Vowel formant analysis toolkit with Praat and Parselmouth"
+  readme          = "README.md"
+  requires-python = "==3.14.*"
+  dependencies    = [
+    "altair>=6.3",
     "fasttrackpy>=0.6.1",
-    "ipykernel>=7.3.0",
-    "numpy>=2.0",
-    "plotly>=6.8.0",
-    "polars>=1.41.2",
+    "ipykernel>=7.4.0",
+    "numpy>=2.5.5",
+    "plotly>=7.1",
+    "polars>=1.44.2",
     "praat-parselmouth>=0.4.7",
-    "typer>=0.12",
-]
+    "typer>=0.29.2",
+  ]
 
-[project.scripts]
-vowels = "vowels.cli:app"
+
+  [project.scripts]
+    vowels = "vowels.cli:app"
+
 
 [dependency-groups]
-dev = [
-    "complexipy>=6.2.0",
-    "pyrefly>=1.1.1",
-    "pytest>=8.0",
-    "ruff>=0.15.18",
-    "rust-just>=1.57.0",
-]
+  dev = [
+    "complexipy>=9",
+    "pyrefly>=1.5",
+    "pytest>=9.2",
+    "ruff>=0.17.6",
+    "rust-just>=1.59",
+  ]
+
 
 [build-system]
-requires = ["uv_build>=0.11.30,<0.12"]
-build-backend = "uv_build"
+  requires      = ["uv_build>=0.11.30,<0.14"]
+  build-backend = "uv_build"
 
-[tool.ty.environment]
-extra-paths = ["typings"]
+
+[tool.complexipy]
+  paths                  = ["."]
+  max-complexity-allowed = 10
+  sort                   = "desc"
+  check-script           = true
+  no-ignore              = true
+  ignore-complexity      = true
+
+
+[tool.pyrefly]
+  python-interpreter-path = ".venv/bin/python"
+  search-path             = [".", "typings"]
+  site-package-path       = []
+
+  check-unannotated-defs = true
+  infer-return-types     = "checked"
+
 
 [tool.pyright]
-venvPath = "."
-venv = ".venv"
-stubPath = "typings"
-extraPaths = ["typings"]
+  venvPath   = "."
+  venv       = ".venv"
+  stubPath   = "typings"
+  extraPaths = ["typings"]
+
+
+[tool.ruff.lint]
+  preview = true
+  ignore  = [
+    # IPA is this project's working alphabet: ɪ, ɑ, ː and friends are the
+    # intended characters, not Latin lookalikes typed by mistake.
+    "ambiguous-unicode-character-string",
+    "ambiguous-unicode-character-docstring",
+    "ambiguous-unicode-character-comment",
+  ]
+
+
+  [tool.ruff.lint.per-file-ignores]
+    "tests/**.py"          = ["assert"]
+    # Wells writes the weak-vowel sets as haPPY, coMMA, leTTER; the case carries
+    # meaning (it marks the vowel under discussion), so it is not ours to normalise.
+    "src/vowels/schema.py" = ["mixed-case-variable-in-class-scope"]
+
+
+[tool.ruff.format]
+  preview               = true
+  quote-style           = "double"
+  indent-style          = "space"
+  docstring-code-format = true
+
+
+[tool.ty.environment]
+  extra-paths = ["typings"]

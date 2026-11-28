@@ -1,4 +1,5 @@
 import csv
+import sys
 from typing import TYPE_CHECKING
 
 import parselmouth
@@ -41,10 +42,48 @@ def label_textgrid(session: str) -> None:
 
     if intervals_csv.exists():
         _label_from_csv(tg, tier_number, intervals_csv, out_path)
+        print(
+            f"Warning: {_mismatch(len(sounding_indices), len(labels))}\n"
+            f"Labelled from the existing {intervals_csv}\n"
+            "If you have re-run `silences` since it was written, it is stale: "
+            "delete it and run `label` again.",
+            file=sys.stderr,
+        )
         return
 
     _write_diagnostic_csv(tg, tier_number, n_intervals, labels, intervals_csv)
-    raise SystemExit(1)
+    raise SystemExit(
+        _mismatch_help(session, len(sounding_indices), len(labels), intervals_csv)
+    )
+
+
+def _mismatch(n_intervals: int, n_labels: int) -> str:
+    return (
+        f"found {n_intervals} sounding intervals in the TextGrid, "
+        f"but labels.csv has {n_labels} words."
+    )
+
+
+def _mismatch_help(
+    session: str, n_intervals: int, n_labels: int, intervals_csv: Path
+) -> str:
+    if n_intervals < n_labels:
+        cause = "Quiet or short words were probably missed, or words run together."
+        remedy = "a lower --silence-threshold (default -25) or --min-sounding-interval"
+    else:
+        cause = "Noises were probably picked up, or words split in two."
+        remedy = "a higher --silence-threshold (default -25) or --min-sounding-interval"
+    return (
+        f"Error: {_mismatch(n_intervals, n_labels)}\n"
+        f"{cause}\n"
+        f"Wrote {intervals_csv}\n"
+        "Either:\n"
+        f"  - delete that file and re-run `vowels silences {session}` with\n"
+        f"    {remedy},\n"
+        f"    then run `vowels label {session}`; or\n"
+        "  - correct its expected_label column and run "
+        f"`vowels label {session}` again."
+    )
 
 
 def _write_diagnostic_csv(

@@ -144,7 +144,8 @@ def build_bark_chart(lf: pl.LazyFrame, session: str) -> go.Figure:
     if has_diph:
         diph_lf = diph_lf.with_columns(
             pl.col("label").str.split(":").list.first().alias("token"),
-            pl.col("label")
+            pl
+            .col("label")
             .str.split(":")
             .list.last()
             .cast(pl.Int32)
@@ -196,7 +197,8 @@ def build_bark_chart(lf: pl.LazyFrame, session: str) -> go.Figure:
                 )
 
             dm: pl.DataFrame = (
-                sub_df.group_by("point_num")
+                sub_df
+                .group_by("point_num")
                 .agg(
                     pl.col.Frontness.mean(),
                     pl.col.Openness.mean(),
@@ -464,7 +466,8 @@ def _projection_chart(
     )
 
     ref_layer: alt.Chart = (
-        alt.Chart(std_lf.collect())
+        alt
+        .Chart(std_lf.collect())
         .mark_text(color="#c0c0c0", fontSize=11, fontWeight="bold")
         .encode(
             x=alt.X(f"{x_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[x_col])),
@@ -484,14 +487,18 @@ def _projection_chart(
         )
         if pts:
             for k, pt in enumerate(pts):
-                ellipse_records.append(
-                    {"set": s, x_col: pt["F2"], y_col: pt["F1"], "idx": k}
-                )
+                ellipse_records.append({
+                    "set": s,
+                    x_col: pt["F2"],
+                    y_col: pt["F1"],
+                    "idx": k,
+                })
 
     layers: list[alt.Chart] = [ref_layer]
     if ellipse_records:
         layers.append(
-            alt.Chart(pl.DataFrame(ellipse_records))
+            alt
+            .Chart(pl.DataFrame(ellipse_records))
             .mark_line(filled=True, fillOpacity=0.12, strokeWidth=1.5)
             .encode(
                 x=alt.X(f"{x_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[x_col])),
@@ -499,64 +506,63 @@ def _projection_chart(
                 color=alt.Color("set:N", scale=color_scale, legend=None),
                 detail="set:N",
                 order=alt.Order("idx:O"),
-                opacity=alt.when(ellipse_vis)
+                opacity=alt
+                .when(ellipse_vis)
                 .then(alt.value(0.7))
                 .otherwise(alt.value(0.0)),
             )
         )
 
-    layers.extend(
-        (
-            alt.Chart(mono_lf.collect())
-            .mark_circle(size=60, stroke="white", strokeWidth=0.5)
-            .encode(
-                x=x_enc,
-                y=y_enc,
-                color=alt.Color(
-                    "set:N", scale=color_scale, legend=alt.Legend(title="Lexical set")
-                ),
-                opacity=alt.when(mono_vis)
-                .then(alt.value(0.85))
-                .otherwise(alt.value(0.0)),
-                tooltip=[
-                    alt.Tooltip("word:N", title="Word"),
-                    alt.Tooltip("set:N", title="Set"),
-                    alt.Tooltip(f"{x_col}:Q", title=_AXIS_TITLES[x_col], format=".2f"),
-                    alt.Tooltip(f"{y_col}:Q", title=_AXIS_TITLES[y_col], format=".2f"),
-                ],
+    layers.extend((
+        alt
+        .Chart(mono_lf.collect())
+        .mark_circle(size=60, stroke="white", strokeWidth=0.5)
+        .encode(
+            x=x_enc,
+            y=y_enc,
+            color=alt.Color(
+                "set:N", scale=color_scale, legend=alt.Legend(title="Lexical set")
             ),
-            alt.Chart(
-                mono_lf.group_by("set")
-                .agg(pl.col(x_col).mean(), pl.col(y_col).mean())
-                .sort("set")
-                .collect()
-            )
-            .mark_point(
-                shape="diamond", size=200, filled=True, stroke="white", strokeWidth=1.5
-            )
-            .encode(
-                x=alt.X(f"{x_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[x_col])),
-                y=alt.Y(f"{y_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[y_col])),
-                color=alt.Color("set:N", scale=color_scale, legend=None),
-                opacity=alt.when(means_vis)
-                .then(alt.value(1.0))
-                .otherwise(alt.value(0.0)),
-                tooltip=[
-                    alt.Tooltip("set:N", title="Set"),
-                    alt.Tooltip(
-                        f"{x_col}:Q", title=f"{_AXIS_TITLES[x_col]} mean", format=".2f"
-                    ),
-                    alt.Tooltip(
-                        f"{y_col}:Q", title=f"{_AXIS_TITLES[y_col]} mean", format=".2f"
-                    ),
-                ],
-            ),
+            opacity=alt.when(mono_vis).then(alt.value(0.85)).otherwise(alt.value(0.0)),
+            tooltip=[
+                alt.Tooltip("word:N", title="Word"),
+                alt.Tooltip("set:N", title="Set"),
+                alt.Tooltip(f"{x_col}:Q", title=_AXIS_TITLES[x_col], format=".2f"),
+                alt.Tooltip(f"{y_col}:Q", title=_AXIS_TITLES[y_col], format=".2f"),
+            ],
+        ),
+        alt
+        .Chart(
+            mono_lf
+            .group_by("set")
+            .agg(pl.col(x_col).mean(), pl.col(y_col).mean())
+            .sort("set")
+            .collect()
         )
-    )
+        .mark_point(
+            shape="diamond", size=200, filled=True, stroke="white", strokeWidth=1.5
+        )
+        .encode(
+            x=alt.X(f"{x_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[x_col])),
+            y=alt.Y(f"{y_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[y_col])),
+            color=alt.Color("set:N", scale=color_scale, legend=None),
+            opacity=alt.when(means_vis).then(alt.value(1.0)).otherwise(alt.value(0.0)),
+            tooltip=[
+                alt.Tooltip("set:N", title="Set"),
+                alt.Tooltip(
+                    f"{x_col}:Q", title=f"{_AXIS_TITLES[x_col]} mean", format=".2f"
+                ),
+                alt.Tooltip(
+                    f"{y_col}:Q", title=f"{_AXIS_TITLES[y_col]} mean", format=".2f"
+                ),
+            ],
+        ),
+    ))
 
     if not (diph_lf.limit(1).collect().is_empty()):
         diph_means_lf: pl.LazyFrame = (
-            diph_lf.group_by(["set", "point_num"])
+            diph_lf
+            .group_by(["set", "point_num"])
             .agg(pl.col(x_col).mean(), pl.col(y_col).mean())
             .sort(["set", "point_num"])
         )
@@ -564,7 +570,8 @@ def _projection_chart(
         x_rev: bool = _AXIS_REVERSED[x_col]
         y_rev: bool = _AXIS_REVERSED[y_col]
         x_min, x_max, y_min, y_max = (
-            mono_lf.select(
+            mono_lf
+            .select(
                 pl.col(x_col).min().alias("x_min"),
                 pl.col(x_col).max().alias("x_max"),
                 pl.col(y_col).min().alias("y_min"),
@@ -577,7 +584,8 @@ def _projection_chart(
         y_rng: float = (y_max - y_min) or 1.0
 
         pt1_t: pl.LazyFrame = (
-            diph_lf.filter(pl.col("point_num") == 1)
+            diph_lf
+            .filter(pl.col("point_num") == 1)
             .select("token", "set", x_col, y_col)
             .rename({x_col: f"{x_col}_s", y_col: f"{y_col}_s"})
         )
@@ -589,7 +597,8 @@ def _projection_chart(
         )
 
         pt1_m: pl.LazyFrame = (
-            diph_means_lf.filter(pl.col("point_num") == 1)
+            diph_means_lf
+            .filter(pl.col("point_num") == 1)
             .select("set", x_col, y_col)
             .rename({x_col: f"{x_col}_s", y_col: f"{y_col}_s"})
         )
@@ -604,103 +613,108 @@ def _projection_chart(
         x_sc: alt.Scale = alt.Scale(reverse=x_rev)
         y_sc: alt.Scale = alt.Scale(reverse=y_rev)
 
-        layers.extend(
-            (
-                # Token lines
-                alt.Chart(diph_lf.collect())
-                .mark_line(strokeWidth=1.5)
-                .encode(
-                    x=alt.X(f"{x_col}:Q", scale=x_sc),
-                    y=alt.Y(f"{y_col}:Q", scale=y_sc),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    detail="token:N",
-                    order=alt.Order("point_num:O"),
-                    opacity=alt.when(diph_vis)
-                    .then(alt.value(0.4))
-                    .otherwise(alt.value(0.0)),
-                ),
-                # Start dots at point 1
-                alt.Chart(diph_lf.filter(pl.col("point_num") == 1).collect())
-                .mark_point(shape="circle", size=25, filled=True)
-                .encode(
-                    x=alt.X(f"{x_col}:Q", scale=x_sc),
-                    y=alt.Y(f"{y_col}:Q", scale=y_sc),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    opacity=alt.when(diph_vis)
-                    .then(alt.value(0.5))
-                    .otherwise(alt.value(0.0)),
-                ),
-                # Arrowhead triangles at point 2
-                alt.Chart(tok_arr.collect())
-                .mark_point(shape="triangle", size=60, filled=True)
-                .encode(
-                    x=alt.X(f"{x_col}:Q", scale=x_sc),
-                    y=alt.Y(f"{y_col}:Q", scale=y_sc),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    angle=alt.Angle("angle:Q", scale=ang_scale),
-                    opacity=alt.when(diph_vis)
-                    .then(alt.value(0.7))
-                    .otherwise(alt.value(0.0)),
-                    tooltip=[
-                        alt.Tooltip("word:N", title="Word"),
-                        alt.Tooltip("set:N", title="Set"),
-                        alt.Tooltip(
-                            f"{x_col}:Q", title=_AXIS_TITLES[x_col], format=".2f"
-                        ),
-                        alt.Tooltip(
-                            f"{y_col}:Q", title=_AXIS_TITLES[y_col], format=".2f"
-                        ),
-                    ],
-                ),
-                # Mean line
-                alt.Chart(diph_means_lf.collect())
-                .mark_line(strokeWidth=5)
-                .encode(
-                    x=alt.X(f"{x_col}:Q", scale=x_sc),
-                    y=alt.Y(f"{y_col}:Q", scale=y_sc),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    detail="set:N",
-                    order=alt.Order("point_num:O"),
-                    opacity=alt.when(diph_means_vis)
-                    .then(alt.value(0.9))
-                    .otherwise(alt.value(0.0)),
-                ),
-                # Mean arrowhead at point 2
-                alt.Chart(mean_arr.collect())
-                .mark_point(
-                    shape="triangle",
-                    size=250,
-                    filled=True,
-                    stroke="white",
-                    strokeWidth=1.5,
-                )
-                .encode(
-                    x=alt.X(f"{x_col}:Q", scale=x_sc),
-                    y=alt.Y(f"{y_col}:Q", scale=y_sc),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    angle=alt.Angle("angle:Q", scale=ang_scale),
-                    opacity=alt.when(diph_means_vis)
-                    .then(alt.value(1.0))
-                    .otherwise(alt.value(0.0)),
-                    tooltip=[
-                        alt.Tooltip("set:N", title="Set"),
-                        alt.Tooltip(
-                            f"{x_col}:Q",
-                            title=f"{_AXIS_TITLES[x_col]} mean",
-                            format=".2f",
-                        ),
-                        alt.Tooltip(
-                            f"{y_col}:Q",
-                            title=f"{_AXIS_TITLES[y_col]} mean",
-                            format=".2f",
-                        ),
-                    ],
-                ),
+        layers.extend((
+            # Token lines
+            alt
+            .Chart(diph_lf.collect())
+            .mark_line(strokeWidth=1.5)
+            .encode(
+                x=alt.X(f"{x_col}:Q", scale=x_sc),
+                y=alt.Y(f"{y_col}:Q", scale=y_sc),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                detail="token:N",
+                order=alt.Order("point_num:O"),
+                opacity=alt
+                .when(diph_vis)
+                .then(alt.value(0.4))
+                .otherwise(alt.value(0.0)),
+            ),
+            # Start dots at point 1
+            alt
+            .Chart(diph_lf.filter(pl.col("point_num") == 1).collect())
+            .mark_point(shape="circle", size=25, filled=True)
+            .encode(
+                x=alt.X(f"{x_col}:Q", scale=x_sc),
+                y=alt.Y(f"{y_col}:Q", scale=y_sc),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                opacity=alt
+                .when(diph_vis)
+                .then(alt.value(0.5))
+                .otherwise(alt.value(0.0)),
+            ),
+            # Arrowhead triangles at point 2
+            alt
+            .Chart(tok_arr.collect())
+            .mark_point(shape="triangle", size=60, filled=True)
+            .encode(
+                x=alt.X(f"{x_col}:Q", scale=x_sc),
+                y=alt.Y(f"{y_col}:Q", scale=y_sc),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                angle=alt.Angle("angle:Q", scale=ang_scale),
+                opacity=alt
+                .when(diph_vis)
+                .then(alt.value(0.7))
+                .otherwise(alt.value(0.0)),
+                tooltip=[
+                    alt.Tooltip("word:N", title="Word"),
+                    alt.Tooltip("set:N", title="Set"),
+                    alt.Tooltip(f"{x_col}:Q", title=_AXIS_TITLES[x_col], format=".2f"),
+                    alt.Tooltip(f"{y_col}:Q", title=_AXIS_TITLES[y_col], format=".2f"),
+                ],
+            ),
+            # Mean line
+            alt
+            .Chart(diph_means_lf.collect())
+            .mark_line(strokeWidth=5)
+            .encode(
+                x=alt.X(f"{x_col}:Q", scale=x_sc),
+                y=alt.Y(f"{y_col}:Q", scale=y_sc),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                detail="set:N",
+                order=alt.Order("point_num:O"),
+                opacity=alt
+                .when(diph_means_vis)
+                .then(alt.value(0.9))
+                .otherwise(alt.value(0.0)),
+            ),
+            # Mean arrowhead at point 2
+            alt
+            .Chart(mean_arr.collect())
+            .mark_point(
+                shape="triangle",
+                size=250,
+                filled=True,
+                stroke="white",
+                strokeWidth=1.5,
             )
-        )
+            .encode(
+                x=alt.X(f"{x_col}:Q", scale=x_sc),
+                y=alt.Y(f"{y_col}:Q", scale=y_sc),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                angle=alt.Angle("angle:Q", scale=ang_scale),
+                opacity=alt
+                .when(diph_means_vis)
+                .then(alt.value(1.0))
+                .otherwise(alt.value(0.0)),
+                tooltip=[
+                    alt.Tooltip("set:N", title="Set"),
+                    alt.Tooltip(
+                        f"{x_col}:Q",
+                        title=f"{_AXIS_TITLES[x_col]} mean",
+                        format=".2f",
+                    ),
+                    alt.Tooltip(
+                        f"{y_col}:Q",
+                        title=f"{_AXIS_TITLES[y_col]} mean",
+                        format=".2f",
+                    ),
+                ],
+            ),
+        ))
 
     return (
-        alt.layer(*layers)
+        alt
+        .layer(*layers)
         .resolve_scale(x="shared", y="shared")
         .properties(width=380, height=380, title=f"{x_col} × {y_col}")
     )
@@ -714,7 +728,8 @@ def build_bark_projections(lf: pl.LazyFrame, session: str) -> alt.HConcatChart:
     if not (diph_lf.limit(1).collect().is_empty()):
         diph_lf = diph_lf.with_columns(
             pl.col("label").str.split(":").list.first().alias("token"),
-            pl.col("label")
+            pl
+            .col("label")
             .str.split(":")
             .list.last()
             .cast(pl.Int32)
@@ -761,7 +776,8 @@ def build_bark_projections(lf: pl.LazyFrame, session: str) -> alt.HConcatChart:
         )
 
     return (
-        alt.hconcat(
+        alt
+        .hconcat(
             projection("Frontness", "Openness"),
             projection("Frontness", "Roundness"),
             projection("Openness", "Roundness"),

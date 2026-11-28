@@ -107,9 +107,9 @@ def token_displacement(token: pl.LazyFrame) -> float:
     if barked is None:
         return float("nan")
     rel: NDArray[np.double] = token.select("rel_time").collect().to_series().to_numpy()
-    dims: NDArray[np.double] = np.column_stack(
-        [barked.select(d).collect().to_series().to_numpy() for d in _BARK_DIMS]
-    )
+    dims: NDArray[np.double] = np.column_stack([
+        barked.select(d).collect().to_series().to_numpy() for d in _BARK_DIMS
+    ])
     onset: int = steady_state_index(dims, rel, *_ONSET_WINDOW)
     offset: int = steady_state_index(dims, rel, *_OFFSET_WINDOW)
     return float(np.linalg.norm(dims[offset] - dims[onset]))
@@ -129,9 +129,9 @@ def _point(
     f0: NDArray[np.double] = actual["F0"].to_numpy()
     barked: pl.LazyFrame | None = _with_bark(token)
     if barked is not None:
-        dims: NDArray[np.double] = np.column_stack(
-            [barked.select(d).collect().to_series().to_numpy() for d in _BARK_DIMS]
-        )
+        dims: NDArray[np.double] = np.column_stack([
+            barked.select(d).collect().to_series().to_numpy() for d in _BARK_DIMS
+        ])
         idx: int = steady_state_index(dims, rel, lo, hi)
     else:
         idx = _zscore_velocity_index(f1, f2, rel, lo, hi)
@@ -311,16 +311,14 @@ def diphthong_report(session: str, dialect: Dialect) -> pl.DataFrame:
         final_diph: bool = _decide(
             set_name, set_score[set_name], q3, iqr, disyll, profile
         )
-        rows.append(
-            {
-                "set": set_name,
-                "n": counts.get(set_name, 0),
-                "score": round(set_score[set_name], 3),
-                "canonical": "diphthong" if canonical_diph else "monophthong",
-                "final": "diphthong" if final_diph else "monophthong",
-                "flipped": canonical_diph != final_diph,
-            }
-        )
+        rows.append({
+            "set": set_name,
+            "n": counts.get(set_name, 0),
+            "score": round(set_score[set_name], 3),
+            "canonical": "diphthong" if canonical_diph else "monophthong",
+            "final": "diphthong" if final_diph else "monophthong",
+            "flipped": canonical_diph != final_diph,
+        })
     return pl.DataFrame(
         rows,
         schema={

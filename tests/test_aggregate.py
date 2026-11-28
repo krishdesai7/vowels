@@ -46,12 +46,20 @@ def test_velocity_uses_all_bark_axes() -> None:
     # Axis 1 jumps there, making frame 4 the fastest overall. Selecting frame 1
     # therefore proves both axes contribute to the velocity norm.
     rel: NDArray[np.double] = np.linspace(0.0, 1.0, 5)
-    axis0: NDArray[np.double] = np.array(
-        [0.0, 1.0, 3.0, 6.0, 6.0]
-    )  # per-frame steps 1, 2, 3, 0
-    axis1: NDArray[np.double] = np.array(
-        [0.0, 0.0, 0.0, 0.0, 5.0]
-    )  # jump on the last frame
+    axis0: NDArray[np.double] = np.array([
+        0.0,
+        1.0,
+        3.0,
+        6.0,
+        6.0,
+    ])  # per-frame steps 1, 2, 3, 0
+    axis1: NDArray[np.double] = np.array([
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        5.0,
+    ])  # jump on the last frame
     dims: NDArray[np.double] = np.column_stack([axis0, axis1])
     assert steady_state_index(axis0.reshape(-1, 1), rel, 0.0, 1.0) == 4
     assert steady_state_index(dims, rel, 0.0, 1.0) == 1
@@ -76,15 +84,13 @@ def _frames(
     f0: Nums | None = None,
 ) -> pl.LazyFrame:
     n: int = len(rel)
-    return pl.LazyFrame(
-        {
-            "rel_time": list(rel),
-            "F0": list(f0) if f0 is not None else [120.0] * n,
-            "F1_s": list(f1),
-            "F2_s": list(f2),
-            "F3_s": list(f3) if f3 is not None else [2500.0] * n,
-        }
-    )
+    return pl.LazyFrame({
+        "rel_time": list(rel),
+        "F0": list(f0) if f0 is not None else [120.0] * n,
+        "F1_s": list(f1),
+        "F2_s": list(f2),
+        "F3_s": list(f3) if f3 is not None else [2500.0] * n,
+    })
 
 
 def test_monophthong_yields_one_point() -> None:
@@ -157,15 +163,13 @@ def test_all_nan_f0_still_yields_a_point() -> None:
 def test_points_from_trajectory_classifies_then_collapses() -> None:
     n: int = 11
 
-    traj: pl.LazyFrame = pl.concat(
-        [
-            _token(0, "KIT_bit", 400, 2000),
-            _token(1, "DRESS_bed", 550, 1900),
-            _token(2, "TRAP_cat", 700, 1800),
-            _token(3, "LOT_cot", 650, 1100),
-            _token(4, "PRICE_buy", 700, np.linspace(1000, 2400, n)),  # moves -> diph
-        ]
-    ).lazy()
+    traj: pl.LazyFrame = pl.concat([
+        _token(0, "KIT_bit", 400, 2000),
+        _token(1, "DRESS_bed", 550, 1900),
+        _token(2, "TRAP_cat", 700, 1800),
+        _token(3, "LOT_cot", 650, 1100),
+        _token(4, "PRICE_buy", 700, np.linspace(1000, 2400, n)),  # moves -> diph
+    ]).lazy()
     points: pl.LazyFrame = points_from_trajectory(traj, dialect=DEFAULT_DIALECT)
     assert set(points.collect_schema().names()) == {
         "label",
@@ -219,17 +223,15 @@ def _token(
     n: int = 11,
 ) -> pl.DataFrame:
     rel: list[float] = list(np.linspace(0.0, 1.0, n))
-    return pl.DataFrame(
-        {
-            "token_id": [token_id] * n,
-            "label": [label] * n,
-            "rel_time": rel,
-            "F0": [120.0] * n,
-            "F1_s": _col(f1, n),
-            "F2_s": _col(f2, n),
-            "F3_s": [2500.0] * n,
-        }
-    )
+    return pl.DataFrame({
+        "token_id": [token_id] * n,
+        "label": [label] * n,
+        "rel_time": rel,
+        "F0": [120.0] * n,
+        "F1_s": _col(f1, n),
+        "F2_s": _col(f2, n),
+        "F3_s": [2500.0] * n,
+    })
 
 
 # Monophthong sets carrying a realistic spread of small displacements, so the
@@ -248,66 +250,63 @@ def _baseline_tokens() -> list[pl.DataFrame]:
 def test_classify_flips_flat_canonical_diphthong_to_mono() -> None:
     # A canonical diphthong sitting inside the monophthong body flips; one that
     # sweeps far past the fence keeps its diphthong label.
-    traj = pl.concat(
-        [*_baseline_tokens(), _token(4, "GOAT_goat", 500, 1200)]
-    ).lazy()  # flat -> mono
+    traj = pl.concat([
+        *_baseline_tokens(),
+        _token(4, "GOAT_goat", 500, 1200),
+    ]).lazy()  # flat -> mono
     result: dict[str, bool] = classify_sets(traj, dialect=DEFAULT_DIALECT)
     assert result["GOAT"] is False
     assert result["KIT"] is False
 
-    traj = pl.concat(
-        [*_baseline_tokens(), _token(4, "PRICE_buy", 700, np.linspace(1000, 2400, 11))]
-    ).lazy()
+    traj = pl.concat([
+        *_baseline_tokens(),
+        _token(4, "PRICE_buy", 700, np.linspace(1000, 2400, 11)),
+    ]).lazy()
     assert classify_sets(traj, dialect=DEFAULT_DIALECT)["PRICE"] is True
 
 
 def test_classify_keeps_borderline_at_prior() -> None:
     # MOUTH moves more than the monophthong body (above Q3) but does not clear
     # the far-outlier fence, so the dialect's expectation decides it.
-    traj: pl.LazyFrame = pl.concat(
-        [*_baseline_tokens(), _token(4, "MOUTH_out", 600, np.linspace(1400, 1900, 11))]
-    ).lazy()
+    traj: pl.LazyFrame = pl.concat([
+        *_baseline_tokens(),
+        _token(4, "MOUTH_out", 600, np.linspace(1400, 1900, 11)),
+    ]).lazy()
     assert classify_sets(traj, dialect=DEFAULT_DIALECT)["MOUTH"] is True
 
 
 def test_classify_needs_strong_evidence_to_promote_a_monophthong() -> None:
     # The same borderline movement on a canonically monophthongal set is NOT
     # enough to promote it: only the far fence can override that prior.
-    traj: pl.LazyFrame = pl.concat(
-        [
-            *_baseline_tokens(),
-            _token(4, "FLEECE_bead", 350, np.linspace(1400, 1900, 11)),
-        ]
-    ).lazy()
+    traj: pl.LazyFrame = pl.concat([
+        *_baseline_tokens(),
+        _token(4, "FLEECE_bead", 350, np.linspace(1400, 1900, 11)),
+    ]).lazy()
     assert classify_sets(traj, dialect=DEFAULT_DIALECT)["FLEECE"] is False
 
 
 def test_classify_flips_moving_canonical_mono_to_diph() -> None:
-    traj: pl.LazyFrame = pl.concat(
-        [
-            _token(0, "KIT_bit", 400, 2000),
-            _token(1, "DRESS_bed", 550, 1900),
-            _token(2, "TRAP_cat", 700, 1800),
-            _token(3, "LOT_cot", 650, 1100),
-            _token(
-                4, "FLEECE_bead", 350, np.linspace(900, 2600, 11)
-            ),  # strong sweep -> diph
-        ]
-    ).lazy()
+    traj: pl.LazyFrame = pl.concat([
+        _token(0, "KIT_bit", 400, 2000),
+        _token(1, "DRESS_bed", 550, 1900),
+        _token(2, "TRAP_cat", 700, 1800),
+        _token(3, "LOT_cot", 650, 1100),
+        _token(
+            4, "FLEECE_bead", 350, np.linspace(900, 2600, 11)
+        ),  # strong sweep -> diph
+    ]).lazy()
     result: dict[str, bool] = classify_sets(traj, dialect=DEFAULT_DIALECT)
     assert result["FLEECE"] is True
 
 
 def test_diphthong_report_columns_and_flip(tmp_path, monkeypatch) -> None:
-    traj: pl.LazyFrame = pl.concat(
-        [
-            _token(0, "KIT_bit", 400, 2000),
-            _token(1, "DRESS_bed", 550, 1900),
-            _token(2, "TRAP_cat", 700, 1800),
-            _token(3, "LOT_cot", 650, 1100),
-            _token(4, "GOAT_goat", 500, 1200),  # flat canonical diphthong -> flips
-        ]
-    ).lazy()
+    traj: pl.LazyFrame = pl.concat([
+        _token(0, "KIT_bit", 400, 2000),
+        _token(1, "DRESS_bed", 550, 1900),
+        _token(2, "TRAP_cat", 700, 1800),
+        _token(3, "LOT_cot", 650, 1100),
+        _token(4, "GOAT_goat", 500, 1200),  # flat canonical diphthong -> flips
+    ]).lazy()
     d: Path = tmp_path / "sX"
     d.mkdir()
     traj.sink_parquet(d / "sX_formants.parquet")
@@ -324,15 +323,13 @@ def test_diphthong_report_columns_and_flip(tmp_path, monkeypatch) -> None:
 
 
 def test_baseline_bars_calculation(tmp_path, monkeypatch) -> None:
-    traj: pl.LazyFrame = pl.concat(
-        [
-            _token(0, "KIT_bit", 400, 2000),
-            _token(1, "DRESS_bed", 550, 1900),
-            _token(2, "TRAP_cat", 700, 1800),
-            _token(3, "LOT_cot", 650, 1100),
-            _token(4, "GOAT_goat", 500, 1200),
-        ]
-    ).lazy()
+    traj: pl.LazyFrame = pl.concat([
+        _token(0, "KIT_bit", 400, 2000),
+        _token(1, "DRESS_bed", 550, 1900),
+        _token(2, "TRAP_cat", 700, 1800),
+        _token(3, "LOT_cot", 650, 1100),
+        _token(4, "GOAT_goat", 500, 1200),
+    ]).lazy()
     d: Path = tmp_path / "sX"
     d.mkdir()
     traj.sink_parquet(d / "sX_formants.parquet")

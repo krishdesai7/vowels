@@ -22,15 +22,13 @@ REQUIRED_COLUMNS: Final[set[str]] = {"time", "label", "F1", "F2", "F3", "set", "
 def _make_lf(labels: list[str]) -> pl.LazyFrame:
     n: int = len(labels)
     return parse_labels(
-        pl.LazyFrame(
-            {
-                "time": [float(i) for i in range(n)],
-                "label": labels,
-                "F1": [500.0] * n,
-                "F2": [1500.0] * n,
-                "F3": [2500.0] * n,
-            }
-        )
+        pl.LazyFrame({
+            "time": [float(i) for i in range(n)],
+            "label": labels,
+            "F1": [500.0] * n,
+            "F2": [1500.0] * n,
+            "F3": [2500.0] * n,
+        })
     )
 
 
@@ -50,7 +48,8 @@ def test_no_null_set_or_word_for_standard_labels() -> None:
     ]
     df: pl.LazyFrame = _make_lf(labels)
     null_counts: tuple[int, int] = (
-        df.select(pl.col("set").is_null().sum(), pl.col("word").is_null().sum())
+        df
+        .select(pl.col("set").is_null().sum(), pl.col("word").is_null().sum())
         .collect()
         .row(0)
     )
@@ -70,22 +69,20 @@ def test_winner_to_rows_schema_and_rel_time() -> None:
     # the absolute file time. rel_time must therefore be time / span, so a
     # token spanning t1=1.0..t2=1.2 with interval-relative times 0.0..0.2 maps
     # onto [0, 1].
-    winner = pl.DataFrame(
-        {
-            "time": [0.0, 0.1, 0.2],
-            "F1": [500.0, 510.0, 505.0],
-            "F2": [1500.0, 1490.0, 1495.0],
-            "F3": [2500.0, 2510.0, 2505.0],
-            "F1_s": [502.0, 508.0, 506.0],
-            "F2_s": [1498.0, 1492.0, 1496.0],
-            "F3_s": [2502.0, 2508.0, 2506.0],
-            "B1": [50.0, 51.0, 52.0],
-            "B2": [80.0, 81.0, 82.0],
-            "B3": [120.0, 121.0, 122.0],
-            "max_formant": [5000.0] * 3,
-            "error": [0.1] * 3,
-        }
-    )
+    winner = pl.DataFrame({
+        "time": [0.0, 0.1, 0.2],
+        "F1": [500.0, 510.0, 505.0],
+        "F2": [1500.0, 1490.0, 1495.0],
+        "F3": [2500.0, 2510.0, 2505.0],
+        "F1_s": [502.0, 508.0, 506.0],
+        "F2_s": [1498.0, 1492.0, 1496.0],
+        "F3_s": [2502.0, 2508.0, 2506.0],
+        "B1": [50.0, 51.0, 52.0],
+        "B2": [80.0, 81.0, 82.0],
+        "B3": [120.0, 121.0, 122.0],
+        "max_formant": [5000.0] * 3,
+        "error": [0.1] * 3,
+    })
     f0: NDArray[np.double] = np.array([120.0, 121.0, 119.0])
     rows: list[dict[str, float | int | bool]] = winner_to_rows(
         winner, f0, token_id=7, label="2haPPY_coffee", t1=1.0, t2=1.2
@@ -128,22 +125,20 @@ def test_winner_to_rows_schema_and_rel_time() -> None:
 
 
 def test_winner_to_rows_zero_span_guard() -> None:
-    winner = pl.DataFrame(
-        {
-            "time": [0.0],
-            "F1": [500.0],
-            "F2": [1500.0],
-            "F3": [2500.0],
-            "F1_s": [500.0],
-            "F2_s": [1500.0],
-            "F3_s": [2500.0],
-            "B1": [50.0],
-            "B2": [80.0],
-            "B3": [120.0],
-            "max_formant": [5000.0],
-            "error": [0.1],
-        }
-    )
+    winner = pl.DataFrame({
+        "time": [0.0],
+        "F1": [500.0],
+        "F2": [1500.0],
+        "F3": [2500.0],
+        "F1_s": [500.0],
+        "F2_s": [1500.0],
+        "F3_s": [2500.0],
+        "B1": [50.0],
+        "B2": [80.0],
+        "B3": [120.0],
+        "max_formant": [5000.0],
+        "error": [0.1],
+    })
     rows: list[dict[str, float | int | bool]] = winner_to_rows(
         winner, np.array([120.0]), token_id=0, label="TRAP_cat", t1=1.0, t2=1.0
     )
@@ -158,22 +153,20 @@ def test_winner_to_rows_rel_time_in_unit_range_for_late_interval() -> None:
     # rel_time near -100 and disabling the steady-state window entirely.
     t1, t2 = 47.36, 47.80  # span 0.44, like NORTH_born in session4
     times: list[float] = [0.026, 0.20, 0.414]  # interval-relative, edge-trimmed
-    winner = pl.DataFrame(
-        {
-            "time": times,
-            "F1": [500.0, 510.0, 505.0],
-            "F2": [1500.0, 1490.0, 1495.0],
-            "F3": [2500.0, 2510.0, 2505.0],
-            "F1_s": [502.0, 508.0, 506.0],
-            "F2_s": [1498.0, 1492.0, 1496.0],
-            "F3_s": [2502.0, 2508.0, 2506.0],
-            "B1": [50.0, 51.0, 52.0],
-            "B2": [80.0, 81.0, 82.0],
-            "B3": [120.0, 121.0, 122.0],
-            "max_formant": [5000.0] * 3,
-            "error": [0.1] * 3,
-        }
-    )
+    winner = pl.DataFrame({
+        "time": times,
+        "F1": [500.0, 510.0, 505.0],
+        "F2": [1500.0, 1490.0, 1495.0],
+        "F3": [2500.0, 2510.0, 2505.0],
+        "F1_s": [502.0, 508.0, 506.0],
+        "F2_s": [1498.0, 1492.0, 1496.0],
+        "F3_s": [2502.0, 2508.0, 2506.0],
+        "B1": [50.0, 51.0, 52.0],
+        "B2": [80.0, 81.0, 82.0],
+        "B3": [120.0, 121.0, 122.0],
+        "max_formant": [5000.0] * 3,
+        "error": [0.1] * 3,
+    })
     rows: list[dict[str, float | int | bool]] = winner_to_rows(
         winner,
         np.array([120.0, 121.0, 119.0]),
@@ -249,22 +242,20 @@ def test_extract_formants_orchestration(
 
     # Stub: process_audio_file -> fake candidates with 3 frames each call
     n_frames = 3
-    winner_df = pl.DataFrame(
-        {
-            "time": [0.1, 0.2, 0.3],
-            "F1": [400.0] * n_frames,
-            "F2": [2000.0] * n_frames,
-            "F3": [2800.0] * n_frames,
-            "F1_s": [400.0] * n_frames,
-            "F2_s": [2000.0] * n_frames,
-            "F3_s": [2800.0] * n_frames,
-            "B1": [50.0] * n_frames,
-            "B2": [80.0] * n_frames,
-            "B3": [120.0] * n_frames,
-            "max_formant": [5000.0] * n_frames,
-            "error": [0.01] * n_frames,
-        }
-    )
+    winner_df = pl.DataFrame({
+        "time": [0.1, 0.2, 0.3],
+        "F1": [400.0] * n_frames,
+        "F2": [2000.0] * n_frames,
+        "F3": [2800.0] * n_frames,
+        "F1_s": [400.0] * n_frames,
+        "F2_s": [2000.0] * n_frames,
+        "F3_s": [2800.0] * n_frames,
+        "B1": [50.0] * n_frames,
+        "B2": [80.0] * n_frames,
+        "B3": [120.0] * n_frames,
+        "max_formant": [5000.0] * n_frames,
+        "error": [0.01] * n_frames,
+    })
     f0: NDArray[np.double] = np.array([120.0, 121.0, 119.0])
     fake_winner: SimpleNamespace = SimpleNamespace(to_df=lambda **_kw: winner_df)
     fake_candidates: SimpleNamespace = SimpleNamespace(winner=fake_winner, f0=f0)

@@ -12,7 +12,8 @@ if TYPE_CHECKING:
 def formant_midpoints(i: int) -> pl.Expr:
     col: pl.Expr = pl.col(f"F{i} Hz")
     return (
-        col.cast(pl.Utf8)
+        col
+        .cast(pl.Utf8)
         .str.replace_all(r"\s+", "")
         .str.split("-")
         .list.eval(pl.element().cast(pl.UInt16))

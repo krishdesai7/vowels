@@ -212,18 +212,16 @@ PROFILES: Final[Mapping[Dialect, DialectProfile]] = {
         expected=_RP_EXPECTED,
         # RP's NEAR/SQUARE/CURE are centring diphthongs (ɪə, ɛə, ʊə): the
         # historical /r/ survives as a schwa offglide, so they genuinely glide.
-        diphthongs=frozenset(
-            {
-                Wells.FACE,
-                Wells.GOAT,
-                Wells.PRICE,
-                Wells.CHOICE,
-                Wells.MOUTH,
-                Wells.NEAR,
-                Wells.SQUARE,
-                Wells.CURE,
-            }
-        ),
+        diphthongs=frozenset({
+            Wells.FACE,
+            Wells.GOAT,
+            Wells.PRICE,
+            Wells.CHOICE,
+            Wells.MOUTH,
+            Wells.NEAR,
+            Wells.SQUARE,
+            Wells.CURE,
+        }),
         r_colored=frozenset(),
     ),
     Dialect.GA: DialectProfile(
@@ -231,27 +229,23 @@ PROFILES: Final[Mapping[Dialect, DialectProfile]] = {
         expected=_GA_EXPECTED,
         # GA realises NEAR/SQUARE/CURE as vowel + rhotic (ɪr, ɛr, ʊr), not as
         # centring diphthongs, so they are not part of the gliding prior.
-        diphthongs=frozenset(
-            {
-                Wells.FACE,
-                Wells.GOAT,
-                Wells.PRICE,
-                Wells.CHOICE,
-                Wells.MOUTH,
-            }
-        ),
-        r_colored=frozenset(
-            {
-                Wells.NURSE,
-                Wells.NEAR,
-                Wells.SQUARE,
-                Wells.START,
-                Wells.NORTH,
-                Wells.FORCE,
-                Wells.CURE,
-                Wells.leTTER,
-            }
-        ),
+        diphthongs=frozenset({
+            Wells.FACE,
+            Wells.GOAT,
+            Wells.PRICE,
+            Wells.CHOICE,
+            Wells.MOUTH,
+        }),
+        r_colored=frozenset({
+            Wells.NURSE,
+            Wells.NEAR,
+            Wells.SQUARE,
+            Wells.START,
+            Wells.NORTH,
+            Wells.FORCE,
+            Wells.CURE,
+            Wells.leTTER,
+        }),
     ),
 }
 

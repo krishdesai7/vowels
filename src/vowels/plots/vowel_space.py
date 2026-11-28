@@ -59,7 +59,8 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
         subset=["F1", "F2"]
     )
     ref_layer: alt.Chart = (
-        alt.Chart(std_df)
+        alt
+        .Chart(std_df)
         .mark_text(color="#c0c0c0", fontSize=11, fontWeight="bold")
         .encode(
             x=alt.X("F2:Q", scale=alt.Scale(reverse=True), title="F2 (Hz)"),
@@ -79,15 +80,19 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
         )
         if pts:
             for k, pt in enumerate(pts):
-                ellipse_records.append(
-                    {"set": s, "F2": pt["F2"], "F1": pt["F1"], "idx": k}
-                )
+                ellipse_records.append({
+                    "set": s,
+                    "F2": pt["F2"],
+                    "F1": pt["F1"],
+                    "idx": k,
+                })
 
     layers: list[alt.Chart] = [ref_layer]
 
     if ellipse_records:
         layers.append(
-            alt.Chart(pl.DataFrame(ellipse_records))
+            alt
+            .Chart(pl.DataFrame(ellipse_records))
             .mark_line(filled=True, fillOpacity=0.12, strokeWidth=1.5)
             .encode(
                 x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
@@ -101,65 +106,65 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
             )
         )
 
-    layers.extend(
-        (
-            # Layer 3: Monophthong tokens
-            alt.Chart(mono_lf.collect())
-            .mark_circle(size=60, stroke="white", strokeWidth=0.5)
-            .encode(
-                x=alt.X("F2:Q", scale=alt.Scale(reverse=True), title="F2 (Hz)"),
-                y=alt.Y("F1:Q", scale=alt.Scale(reverse=True), title="F1 (Hz)"),
-                color=alt.Color(
-                    "set:N", scale=color_scale, legend=alt.Legend(title="Lexical set")
-                ),
-                opacity=(
-                    alt.when(mono_vis).then(alt.value(0.85)).otherwise(alt.value(0.0))
-                ),
-                tooltip=[
-                    alt.Tooltip("word:N", title="Word"),
-                    alt.Tooltip("set:N", title="Set"),
-                    alt.Tooltip("F1:Q", title="F1 (Hz)", format=".0f"),
-                    alt.Tooltip("F2:Q", title="F2 (Hz)", format=".0f"),
-                    alt.Tooltip("F3:Q", title="F3 (Hz)", format=".0f"),
-                ],
+    layers.extend((
+        # Layer 3: Monophthong tokens
+        alt
+        .Chart(mono_lf.collect())
+        .mark_circle(size=60, stroke="white", strokeWidth=0.5)
+        .encode(
+            x=alt.X("F2:Q", scale=alt.Scale(reverse=True), title="F2 (Hz)"),
+            y=alt.Y("F1:Q", scale=alt.Scale(reverse=True), title="F1 (Hz)"),
+            color=alt.Color(
+                "set:N", scale=color_scale, legend=alt.Legend(title="Lexical set")
             ),
-            # Layer 4: Per-set means (monophthongs only)
-            alt.Chart(
-                mono_lf.group_by("set")
-                .agg(pl.col.F1.mean(), pl.col.F2.mean())
-                .collect()
-            )
-            .mark_point(
-                shape="diamond", size=200, filled=True, stroke="white", strokeWidth=1.5
-            )
-            .encode(
-                x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
-                y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
-                color=alt.Color("set:N", scale=color_scale, legend=None),
-                opacity=(
-                    alt.when(means_vis).then(alt.value(1.0)).otherwise(alt.value(0.0))
-                ),
-                tooltip=[
-                    alt.Tooltip("set:N", title="Set"),
-                    alt.Tooltip("F1:Q", title="F1 mean (Hz)", format=".0f"),
-                    alt.Tooltip("F2:Q", title="F2 mean (Hz)", format=".0f"),
-                ],
+            opacity=(
+                alt.when(mono_vis).then(alt.value(0.85)).otherwise(alt.value(0.0))
             ),
+            tooltip=[
+                alt.Tooltip("word:N", title="Word"),
+                alt.Tooltip("set:N", title="Set"),
+                alt.Tooltip("F1:Q", title="F1 (Hz)", format=".0f"),
+                alt.Tooltip("F2:Q", title="F2 (Hz)", format=".0f"),
+                alt.Tooltip("F3:Q", title="F3 (Hz)", format=".0f"),
+            ],
+        ),
+        # Layer 4: Per-set means (monophthongs only)
+        alt
+        .Chart(
+            mono_lf.group_by("set").agg(pl.col.F1.mean(), pl.col.F2.mean()).collect()
         )
-    )
+        .mark_point(
+            shape="diamond", size=200, filled=True, stroke="white", strokeWidth=1.5
+        )
+        .encode(
+            x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
+            y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
+            color=alt.Color("set:N", scale=color_scale, legend=None),
+            opacity=(
+                alt.when(means_vis).then(alt.value(1.0)).otherwise(alt.value(0.0))
+            ),
+            tooltip=[
+                alt.Tooltip("set:N", title="Set"),
+                alt.Tooltip("F1:Q", title="F1 mean (Hz)", format=".0f"),
+                alt.Tooltip("F2:Q", title="F2 mean (Hz)", format=".0f"),
+            ],
+        ),
+    ))
 
     # Layers 5+: Diphthong tokens and mean trajectories with directional arrows
     if has_diph:
         diph_lf = diph_lf.with_columns(
             pl.col("label").str.split(":").list.first().alias("token"),
-            pl.col("label")
+            pl
+            .col("label")
             .str.split(":")
             .list.last()
             .cast(pl.Int32)
             .alias("point_num"),
         )
         diph_means_lf: pl.LazyFrame = (
-            diph_lf.group_by(["set", "point_num"])
+            diph_lf
+            .group_by(["set", "point_num"])
             .agg(pl.col.F1.mean(), pl.col.F2.mean())
             .sort(["set", "point_num"])
         )
@@ -168,7 +173,8 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
         # x=F2 reversed → screen moves left as F2 rises; y=F1 reversed → same.
         # Chart pixel dims (650×550) are folded in so angles are visually correct.
         f2_min, f2_max, f1_min, f1_max = (
-            mono_lf.select(
+            mono_lf
+            .select(
                 pl.col("F2").min().alias("f2_min"),
                 pl.col("F2").max().alias("f2_max"),
                 pl.col("F1").min().alias("f1_min"),
@@ -183,7 +189,8 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
 
         def _angle_expr() -> pl.Expr:
             return (
-                pl.arctan2(
+                pl
+                .arctan2(
                     -(pl.col("F2") - pl.col("F2_s")) / f2_rng * chart_w,
                     -(pl.col("F1") - pl.col("F1_s")) / f1_rng * chart_h,
                 )
@@ -192,7 +199,8 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
             )
 
         pt1_t: pl.LazyFrame = (
-            diph_lf.filter(pl.col("point_num") == 1)
+            diph_lf
+            .filter(pl.col("point_num") == 1)
             .select("token", "set", "F1", "F2")
             .rename({"F1": "F1_s", "F2": "F2_s"})
         )
@@ -204,102 +212,114 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
         )
 
         pt1_m: pl.LazyFrame = (
-            diph_means_lf.filter(pl.col("point_num") == 1)
+            diph_means_lf
+            .filter(pl.col("point_num") == 1)
             .select(["set", "F1", "F2"])
             .rename({"F1": "F1_s", "F2": "F2_s"})
         )
-        pt2_m: pl.LazyFrame = diph_means_lf.filter(pl.col("point_num") == 2).select(
-            ["set", "F1", "F2"]
-        )
+        pt2_m: pl.LazyFrame = diph_means_lf.filter(pl.col("point_num") == 2).select([
+            "set",
+            "F1",
+            "F2",
+        ])
         mean_arr: pl.LazyFrame = pt2_m.join(pt1_m, on="set").with_columns(_angle_expr())
 
         ang_scale: alt.Scale = alt.Scale(domain=[-180, 180], range=[-180, 180])
 
-        layers.extend(
-            (
-                # Token lines
-                alt.Chart(diph_lf.collect())
-                .mark_line(strokeWidth=1.5)
-                .encode(
-                    x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
-                    y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    detail="token:N",
-                    order=alt.Order("point_num:O"),
-                    opacity=alt.when(diph_vis)
-                    .then(alt.value(0.4))
-                    .otherwise(alt.value(0.0)),
-                ),
-                # Start dots at point 1
-                alt.Chart(diph_lf.filter(pl.col("point_num") == 1).collect())
-                .mark_point(shape="circle", size=25, filled=True)
-                .encode(
-                    x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
-                    y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    opacity=alt.when(diph_vis)
-                    .then(alt.value(0.5))
-                    .otherwise(alt.value(0.0)),
-                ),
-                # Arrowhead triangles at point 2
-                alt.Chart(tok_arr.collect())
-                .mark_point(shape="triangle", size=60, filled=True)
-                .encode(
-                    x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
-                    y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    angle=alt.Angle("angle:Q", scale=ang_scale),
-                    opacity=alt.when(diph_vis)
-                    .then(alt.value(0.7))
-                    .otherwise(alt.value(0.0)),
-                    tooltip=[
-                        alt.Tooltip("word:N", title="Word"),
-                        alt.Tooltip("set:N", title="Set"),
-                        alt.Tooltip("F1:Q", title="F1 (Hz)", format=".0f"),
-                        alt.Tooltip("F2:Q", title="F2 (Hz)", format=".0f"),
-                    ],
-                ),
-                # Mean line
-                alt.Chart(diph_means_lf.collect())
-                .mark_line(strokeWidth=5)
-                .encode(
-                    x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
-                    y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    detail="set:N",
-                    order=alt.Order("point_num:O"),
-                    opacity=alt.when(diph_means_vis)
-                    .then(alt.value(0.9))
-                    .otherwise(alt.value(0.0)),
-                ),
-                # Mean arrowhead at point 2
-                alt.Chart(mean_arr.collect())
-                .mark_point(
-                    shape="triangle",
-                    size=250,
-                    filled=True,
-                    stroke="white",
-                    strokeWidth=1.5,
-                )
-                .encode(
-                    x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
-                    y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
-                    color=alt.Color("set:N", scale=color_scale, legend=None),
-                    angle=alt.Angle("angle:Q", scale=ang_scale),
-                    opacity=alt.when(diph_means_vis)
-                    .then(alt.value(1.0))
-                    .otherwise(alt.value(0.0)),
-                    tooltip=[
-                        alt.Tooltip("set:N", title="Set"),
-                        alt.Tooltip("F1:Q", title="F1 mean (Hz)", format=".0f"),
-                        alt.Tooltip("F2:Q", title="F2 mean (Hz)", format=".0f"),
-                    ],
-                ),
+        layers.extend((
+            # Token lines
+            alt
+            .Chart(diph_lf.collect())
+            .mark_line(strokeWidth=1.5)
+            .encode(
+                x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
+                y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                detail="token:N",
+                order=alt.Order("point_num:O"),
+                opacity=alt
+                .when(diph_vis)
+                .then(alt.value(0.4))
+                .otherwise(alt.value(0.0)),
+            ),
+            # Start dots at point 1
+            alt
+            .Chart(diph_lf.filter(pl.col("point_num") == 1).collect())
+            .mark_point(shape="circle", size=25, filled=True)
+            .encode(
+                x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
+                y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                opacity=alt
+                .when(diph_vis)
+                .then(alt.value(0.5))
+                .otherwise(alt.value(0.0)),
+            ),
+            # Arrowhead triangles at point 2
+            alt
+            .Chart(tok_arr.collect())
+            .mark_point(shape="triangle", size=60, filled=True)
+            .encode(
+                x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
+                y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                angle=alt.Angle("angle:Q", scale=ang_scale),
+                opacity=alt
+                .when(diph_vis)
+                .then(alt.value(0.7))
+                .otherwise(alt.value(0.0)),
+                tooltip=[
+                    alt.Tooltip("word:N", title="Word"),
+                    alt.Tooltip("set:N", title="Set"),
+                    alt.Tooltip("F1:Q", title="F1 (Hz)", format=".0f"),
+                    alt.Tooltip("F2:Q", title="F2 (Hz)", format=".0f"),
+                ],
+            ),
+            # Mean line
+            alt
+            .Chart(diph_means_lf.collect())
+            .mark_line(strokeWidth=5)
+            .encode(
+                x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
+                y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                detail="set:N",
+                order=alt.Order("point_num:O"),
+                opacity=alt
+                .when(diph_means_vis)
+                .then(alt.value(0.9))
+                .otherwise(alt.value(0.0)),
+            ),
+            # Mean arrowhead at point 2
+            alt
+            .Chart(mean_arr.collect())
+            .mark_point(
+                shape="triangle",
+                size=250,
+                filled=True,
+                stroke="white",
+                strokeWidth=1.5,
             )
-        )
+            .encode(
+                x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
+                y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
+                color=alt.Color("set:N", scale=color_scale, legend=None),
+                angle=alt.Angle("angle:Q", scale=ang_scale),
+                opacity=alt
+                .when(diph_means_vis)
+                .then(alt.value(1.0))
+                .otherwise(alt.value(0.0)),
+                tooltip=[
+                    alt.Tooltip("set:N", title="Set"),
+                    alt.Tooltip("F1:Q", title="F1 mean (Hz)", format=".0f"),
+                    alt.Tooltip("F2:Q", title="F2 mean (Hz)", format=".0f"),
+                ],
+            ),
+        ))
 
     return (
-        alt.layer(*layers)
+        alt
+        .layer(*layers)
         .add_params(
             words_param, means_param, mono_param, diph_param, *set_params.values()
         )

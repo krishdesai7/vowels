@@ -70,16 +70,14 @@ def _write_diagnostic_csv(
         if lbl == "sounding":
             expected = labels[label_idx] if label_idx < len(labels) else ""
             label_idx += 1
-        rows.append(
-            {
-                "index": i,
-                "t_start": round(t1, 6),
-                "t_end": round(t2, 6),
-                "duration": round(t2 - t1, 6),
-                "detected_label": lbl,
-                "expected_label": expected,
-            }
-        )
+        rows.append({
+            "index": i,
+            "t_start": round(t1, 6),
+            "t_end": round(t2, 6),
+            "duration": round(t2 - t1, 6),
+            "detected_label": lbl,
+            "expected_label": expected,
+        })
 
     with out_path.open("w", newline="", encoding="utf-8") as f:
         writer: csv.DictWriter[str] = csv.DictWriter(f, fieldnames=list(rows[0].keys()))

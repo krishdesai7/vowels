@@ -29,14 +29,16 @@ _PLACEHOLDER_LABELS: frozenset[str] = frozenset({"silent", "sounding"})
 
 def parse_labels(df: pl.LazyFrame) -> pl.LazyFrame:
     return (
-        df.with_columns(pl.col("label").str.split_exact("_", 1).alias("parts"))
+        df
+        .with_columns(pl.col("label").str.split_exact("_", 1).alias("parts"))
         .with_columns(
             pl.col("parts").struct.field("field_0").alias("raw_set"),
             pl.col("parts").struct.field("field_1").alias("raw_word"),
         )
         .drop("parts")
         .with_columns(
-            pl.col("raw_set")
+            pl
+            .col("raw_set")
             .str.replace_all(r":\d+", "")
             .str.replace(r"^2([A-Za-z])", "$1")
             .alias("set"),
@@ -67,30 +69,28 @@ def winner_to_rows(
     span: float = (t2 - t1) or 1.0
     rows: list[dict] = []
     for i, frame in enumerate(winner_df.iter_rows(named=True)):
-        rows.append(
-            {
-                "token_id": token_id,
-                "label": label,
-                "set": set_name,
-                "word": word,
-                "is_diphthong": diph,
-                "is_disyllabic": disyll,
-                "time": frame["time"],
-                "rel_time": frame["time"] / span,
-                "F0": float(f0[i]),
-                "F1": frame["F1"],
-                "F2": frame["F2"],
-                "F3": frame["F3"],
-                "F1_s": frame["F1_s"],
-                "F2_s": frame["F2_s"],
-                "F3_s": frame["F3_s"],
-                "B1": frame["B1"],
-                "B2": frame["B2"],
-                "B3": frame["B3"],
-                "max_formant": frame["max_formant"],
-                "error": frame["error"],
-            }
-        )
+        rows.append({
+            "token_id": token_id,
+            "label": label,
+            "set": set_name,
+            "word": word,
+            "is_diphthong": diph,
+            "is_disyllabic": disyll,
+            "time": frame["time"],
+            "rel_time": frame["time"] / span,
+            "F0": float(f0[i]),
+            "F1": frame["F1"],
+            "F2": frame["F2"],
+            "F3": frame["F3"],
+            "F1_s": frame["F1_s"],
+            "F2_s": frame["F2_s"],
+            "F3_s": frame["F3_s"],
+            "B1": frame["B1"],
+            "B2": frame["B2"],
+            "B3": frame["B3"],
+            "max_formant": frame["max_formant"],
+            "error": frame["error"],
+        })
     return rows
 
 

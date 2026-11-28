@@ -21,9 +21,12 @@ def test_add_bark_dims_default_columns() -> None:
 
 
 def test_add_bark_dims_accepts_smoothed_columns() -> None:
-    lf = pl.LazyFrame(
-        {"F0": [120.0], "F1_s": [500.0], "F2_s": [1500.0], "F3_s": [2500.0]}
-    )
+    lf = pl.LazyFrame({
+        "F0": [120.0],
+        "F1_s": [500.0],
+        "F2_s": [1500.0],
+        "F3_s": [2500.0],
+    })
     actual: float = (
         add_bark_dims(lf, formant_cols=("F1_s", "F2_s", "F3_s"))
         .select("Frontness")

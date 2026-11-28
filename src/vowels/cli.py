@@ -1,3 +1,5 @@
+import random
+import subprocess
 from typing import Annotated
 
 import polars as pl
@@ -16,6 +18,9 @@ from . import (
     save_bark_projections,
     save_chart,
 )
+from .paths import data_dir, session_dir, sessions_dir
+from .record_audio import load_words, show_prompter
+from .session import create_session, next_session_name, open_recorder
 
 app = typer.Typer(no_args_is_help=True, help="Vowel formant analysis toolkit.")
 
@@ -28,6 +33,39 @@ DialectOption = Annotated[
         "--dialect", "-d", help="Speaker dialect (GA/RP)", case_sensitive=False
     ),
 ]
+
+
+@app.command()
+def record(
+    session: Annotated[
+        str | None,
+        typer.Argument(help="New session name [default: next sessionN]"),
+    ] = None,
+) -> None:
+    """Create a session with a shuffled word list, then open Praat and the prompter."""
+    name: str = session or next_session_name(sessions_dir)
+    directory = session_dir(name)
+    try:
+        labels = create_session(directory, data_dir / "labels.csv", random.Random())
+    except FileExistsError as error:
+        typer.echo(f"Error: {directory} already exists", err=True)
+        raise typer.Exit(1) from error
+
+    wav = directory / f"{name}.wav"
+    typer.echo(f"Created {labels}")
+    typer.echo(f"Save the recording from Praat as:\n  {wav}")
+
+    try:
+        open_recorder()
+    except subprocess.CalledProcessError:
+        typer.echo("Could not open Praat; start the recorder by hand.", err=True)
+
+    show_prompter(load_words(labels))
+
+    if wav.exists():
+        typer.echo(f"Next: uv run vowels run {name}")
+    else:
+        typer.echo(f"Not saved yet: {wav}")
 
 
 @app.command()

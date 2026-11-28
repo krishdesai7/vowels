@@ -18,6 +18,15 @@ uv run vowels run <session> --gender F
 uv run vowels run <session> --min-sounding-interval 0.15
 ```
 
+### Recording a new session
+
+```zsh
+uv run vowels record              # next free sessionN
+uv run vowels record <session>
+```
+
+Creates `sessions/<session>/` with a shuffled copy of `data/labels.csv` (`session.create_session`, which refuses to touch an existing directory), opens Praat's SoundRecorder via `open_recorder.praat` (macOS only), and runs the reading-list prompter. The user saves `<session>.wav` from Praat by hand.
+
 ### Individual Steps
 
 ```zsh
@@ -51,7 +60,7 @@ uv run vowels plot <session> -d GA
 
 ### Reading-list prompter
 
-`src/vowels/record_audio.py` is a Tkinter word prompter for recording sessions: it reads the `word` column of a labels CSV and pages through it one word at a time (space/enter/→ next, ← back, esc quit). It is **not** wired into the `vowels` Typer app — run it as a module.
+`src/vowels/record_audio.py` is a Tkinter word prompter for recording sessions: it reads the `word` column of a labels CSV and pages through it one word at a time (space/enter/→ next, ← back, esc quit). `vowels record` opens it; it can also be run on its own as a module.
 
 ```zsh
 uv run -m vowels.record_audio            # defaults to data/labels.csv

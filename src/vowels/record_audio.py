@@ -74,6 +74,13 @@ class ReadingListApp:
         self.render()
 
 
+def show_prompter(words: pl.Series) -> None:
+    """Open the prompter window and block until it is closed."""
+    root: tk.Tk = tk.Tk()
+    ReadingListApp(root, words)
+    root.mainloop()
+
+
 def main(
     input_path: Annotated[Path, typer.Argument()] = Path("data/labels.csv"),
 ) -> None:
@@ -84,9 +91,7 @@ def main(
         typer.echo(f"Error: {error}", err=True)
         raise typer.Exit(-1) from error
     else:
-        root: tk.Tk = tk.Tk()
-        ReadingListApp(root, words)
-        root.mainloop()
+        show_prompter(words)
 
 
 if __name__ == "__main__":

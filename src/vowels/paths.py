@@ -9,11 +9,13 @@ def project_root() -> Path:
     raise RuntimeError("Cannot find project root: no pyproject.toml found")
 
 
-def session_dir(session: str) -> Path:
-    return project_root() / "sessions" / session
-
-
 data_dir: Path = project_root() / "data"
+sessions_dir: Path = project_root() / "sessions"
+
+
+def session_dir(session: str) -> Path:
+    return sessions_dir / session
+
 
 # IPA reference vowel positions overlaid on the plots: Hz (F0-F3) plus the Bark
 # dimensions (Openness/Frontness/Roundness), 31 rows.

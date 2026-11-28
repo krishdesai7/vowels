@@ -101,6 +101,15 @@ This table is the canonical (RP-flavoured) grouping. Which sets are _actually_ p
 
 The number of rows must match the number of speech intervals detected in the recording. If they don't match, the `label` step writes a diagnostic CSV (`<session>_intervals.csv`) showing detected vs. expected labels — edit the `expected_label` column and re-run `vowels label` to fix mismatches without re-running silence detection.
 
+### Recording a new session
+
+```bash
+uv run vowels record              # next free sessionN
+uv run vowels record <session>    # or name it
+```
+
+This creates `sessions/<session>/` with a shuffled copy of `data/labels.csv`, opens Praat's sound recorder (macOS), and opens the word prompter on the shuffled list. In Praat, record, then save the sound as `sessions/<session>/<session>.wav` (the command prints the full path). An existing session is never overwritten.
+
 ### Reading list
 
 The same `labels.csv` feeds the recording prompter, which pages through the `word` column one word at a time (space/enter/→ next, ← back, esc quit) so a speaker can read the list while you record:
@@ -110,7 +119,7 @@ uv run python -m vowels.record_audio            # defaults to data/labels.csv
 uv run python -m vowels.record_audio sessions/session5/labels.csv
 ```
 
-The prompter is a standalone module, not a `vowels` subcommand.
+Run this way, the prompter only displays words; `vowels record` opens it for you.
 
 ## Pipeline steps
 

@@ -43,7 +43,7 @@ uv run vowels run <session> --min-sounding-interval 0.15
 
 `./run.sh <session> [gender] [dialect]` is a thin wrapper over the same command.
 
-**Gender** sets the max-formant *search range* handed to [fasttrackpy](https://fasttrackiverse.github.io/fasttrackpy/), which then auto-picks the best ceiling per token, along with the analysis window and pitch floor:
+**Gender** sets the max-formant _search range_ handed to [fasttrackpy](https://fasttrackiverse.github.io/fasttrackpy/), which then auto-picks the best ceiling per token, along with the analysis window and pitch floor:
 
 | Gender | Max-formant range | Window | Pitch floor |
 | ------ | ----------------- | ------ | ----------- |
@@ -95,7 +95,7 @@ The lexical set must be one of the [Wells (1982)](https://en.wikipedia.org/wiki/
 | STRUT, START        |                      |                      |
 | NORTH, FORCE        |                      |                      |
 
-This table is the canonical (RP-flavoured) grouping. Which sets are *actually* plotted as diphthongs is decided per speaker from the data, not from this table — NEAR/SQUARE/CURE, for instance, are r-colored rather than gliding for a General American speaker.
+This table is the canonical (RP-flavoured) grouping. Which sets are _actually_ plotted as diphthongs is decided per speaker from the data, not from this table — NEAR/SQUARE/CURE, for instance, are r-colored rather than gliding for a General American speaker.
 
 **Diphthong endpoints** may be marked with `:1` and `:2` suffixes; the suffix is stripped when the label is parsed and drives the onset→offset arrow in the plots.
 

@@ -20,6 +20,12 @@ if TYPE_CHECKING:
 
 _MIN_DURATION: float = 0.05
 
+# The tier detect_silences writes starts out as nothing but these two placeholders,
+# and labelling overwrites the sounding ones with lexical labels. Anything still
+# carrying a placeholder is audio no label was claimed for -- stray noise, a cough,
+# talking after the word list -- so it is not a token.
+_PLACEHOLDER_LABELS: frozenset[str] = frozenset({"silent", "sounding"})
+
 
 def parse_labels(df: pl.LazyFrame) -> pl.LazyFrame:
     return (
@@ -131,7 +137,7 @@ def extract_formants(session: str, gender: Gender = Gender.M) -> None:
         label: str | None = parselmouth.praat.call(
             tg, "Get label of interval", labeled_tier, i
         )
-        if not label or label.lower() == "silent":
+        if not label or label.lower() in _PLACEHOLDER_LABELS:
             continue
         t1: float = parselmouth.praat.call(
             tg, "Get start time of interval", labeled_tier, i

@@ -209,15 +209,13 @@ def test_displacement_large_for_diphthong() -> None:
 
 
 def test_displacement_reaches_a_late_glide_target() -> None:
-    # A MOUTH-like glide: steady nucleus, then F1/F2 fall only in the last
-    # third of the word and settle at ~85%. The offset must be measured at the
-    # settled target, not mid-glide.
+    # A MOUTH-like glide: steady nucleus, then F1/F2 fall only late in the
+    # word and settle at ~78%. The offset must be measured at the settled
+    # target, not mid-glide (the old 0.55-0.75 offset window did the latter).
     rel: NDArray[np.double] = np.linspace(0.0, 1.0, 41)
-    f1: NDArray[np.double] = np.interp(
-        rel, [0.0, 0.55, 0.85, 1.0], [800, 800, 420, 420]
-    )
+    f1: NDArray[np.double] = np.interp(rel, [0.0, 0.5, 0.78, 1.0], [800, 800, 420, 420])
     f2: NDArray[np.double] = np.interp(
-        rel, [0.0, 0.55, 0.85, 1.0], [1300, 1300, 950, 950]
+        rel, [0.0, 0.5, 0.78, 1.0], [1300, 1300, 950, 950]
     )
     lf: pl.LazyFrame = _frames(rel, list(f1), list(f2))
     ends: pl.DataFrame = add_bark_dims(

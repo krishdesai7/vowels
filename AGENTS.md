@@ -93,7 +93,7 @@ library only — nothing exercises the Typer CLI.
 
 3. **`label`**: Reads the label list (see step 1) and assigns labels to "sounding" intervals in the TextGrid, producing `<session>_labeled.TextGrid`. If the label count doesn't match the interval count, writes a diagnostic CSV (`<session>_intervals.csv`) for manual correction and exits with an error.
 
-4. **`formants`**: Extracts F1/F2/F3 by tracking the full formant trajectory per labeled vowel interval (fasttrackpy, auto-selected ceiling) and saves the whole trajectory (many rows per token) to `<session>_formants.parquet` — the single source of truth. It does **not** generate plots. Steady-state (minimum-velocity) collapse to one representative point per token happens later, in-memory, when a plot command loads the parquet via `aggregate.load_points`.
+4. **`formants`**: Extracts F1/F2/F3 by tracking the full formant trajectory per labeled vowel interval (`pipeline/tracking.py`: per ceiling, Burg LPC then Praat's `Formant: Track` to assign poles; the ceiling with the smoothest tracks wins, scored with fasttrackpy's DCT smoother and loss) and saves the whole trajectory (many rows per token) to `<session>_formants.parquet` — the single source of truth. It does **not** generate plots. Steady-state (minimum-velocity) collapse to one representative point per token happens later, in-memory, when a plot command loads the parquet via `aggregate.load_points`.
 
 5. **`plot` / `bark` / `projections`**: Each reads `<session>_formants.parquet`, collapses to steady-state points, and writes one interactive HTML plot:
     - `plot` → `<session>_vowel_space.html` — F1/F2 scatter plot with ellipses and mean markers
@@ -120,7 +120,9 @@ Mixed-case set names (`haPPY`, `coMMA`, `leTTER`) must be entered with exact cas
 
 ### Key Parameters
 
-- **Gender**: Sets fasttrackpy's max-formant **search range** (it auto-picks the best ceiling per token) plus window length and pitch floor — M: 4500–5500 Hz, 25 ms, 75 Hz; F/C: 5000–6500 Hz, 30 ms, 100 Hz
+- **Gender**: Sets the max-formant **search range** (the best ceiling is picked per token), window length, pitch floor and `Track` reference formants — M: 4500–7000 Hz, 25 ms, 75 Hz, 500/1500/2500/3500/4500; F/C: 5000–8000 Hz, 30 ms, 100 Hz, 550/1650/2750/3850/4950. Don't narrow the range back down: an upper bound of 5500 Hz (the old male setting) left a spare pole between F1 and F2 that was numbered F2, so front vowels plotted as back vowels — and consistently enough to look like an accent feature.
+- **Measurement windows** (`aggregate._MONO_WINDOW`, `_ONSET_WINDOW`, `_OFFSET_WINDOW`): fractions of the *word* interval searched for steady states. They were chosen over sessions 2–7 to separate PRICE/MOUTH/CHOICE from the plain monophthongs; re-check across sessions before changing them, not on one speaker.
+- **Openness reference F0**: the plots compute Openness against the session-median F0 (`aggregate.speaker_f0`, the `F0_ref` point column), not each word's own F0. Within a speaker, F1 does not rise with F0, so per-word F0 only adds intonation noise. The `F0` column (shown on hover) is still the word's own.
 - **Dialect**: `GA` (default) or `RP`; sets the diphthong prior and the baseline exclusion (see [Per-speaker diphthong detection](#per-speaker-diphthong-detection)). Passed to `plot`/`bark`/`projections`/`diphthongs`/`run` via `--dialect`.
 - **`paths.standards_file`** (`data/standards/male_standard_all.parquet`): IPA reference vowel positions overlaid on plots for comparison — Hz (`F0`–`F3`) for `vowel_space`, Bark (`Openness`/`Frontness`/`Roundness`) for `bark_space`, 31 rows. Both plot modules go through the `paths` constant; don't re-spell the path at the call site.
 
@@ -131,5 +133,5 @@ Mixed-case set names (`haPPY`, `coMMA`, `leTTER`) must be entered with exact cas
 ## Gotchas
 
 - **Typer cannot see through PEP 695 `type` aliases.** `cli.py` deliberately declares `DialectOption` with a plain assignment. Rewriting it as `type DialectOption = ...` makes Typer 0.27 fail to build _every_ command — `vowels --help` included — with `RuntimeError: Type not yet supported`.
-- **The test suite never touches the CLI or the data files.** All 59 tests are library-level, so a green `just i` does not mean `vowels run` works. Smoke-test a real session (`uv run vowels diphthongs session5`, `uv run vowels plot session5`) after touching `cli.py`, `paths.py`, or the plot modules.
+- **The test suite never touches the CLI or the data files.** All tests are library-level, so a green `just i` does not mean `vowels run` works. Smoke-test a real session (`uv run vowels diphthongs session5`, `uv run vowels plot session5`) after touching `cli.py`, `paths.py`, or the plot modules.
 - **`sessions/` holds committed outputs.** Running the pipeline overwrites tracked TextGrids and HTML; `git checkout -- sessions/<session>` after a smoke test unless you meant to update them.

@@ -43,12 +43,14 @@ uv run vowels run <session> --min-sounding-interval 0.15
 
 `./run.sh <session> [gender] [dialect]` is a thin wrapper over the same command.
 
-**Gender** sets the max-formant _search range_ handed to [fasttrackpy](https://fasttrackiverse.github.io/fasttrackpy/), which then auto-picks the best ceiling per token, along with the analysis window and pitch floor:
+**Gender** sets the max-formant _search range_ (the best ceiling is picked per token, FastTrack-style, as the one giving the smoothest tracks), the analysis window, the pitch floor, and the neutral-vowel reference formants Praat's formant tracker assigns poles against:
 
-| Gender | Max-formant range | Window | Pitch floor |
-| ------ | ----------------- | ------ | ----------- |
-| M      | 4500–5500 Hz      | 25 ms  | 75 Hz       |
-| F / C  | 5000–6500 Hz      | 30 ms  | 100 Hz      |
+| Gender | Max-formant range | Window | Pitch floor | Reference F1–F5 (Hz)         |
+| ------ | ----------------- | ------ | ----------- | ---------------------------- |
+| M      | 4500–7000 Hz      | 25 ms  | 75 Hz       | 500, 1500, 2500, 3500, 4500  |
+| F / C  | 5000–8000 Hz      | 30 ms  | 100 Hz      | 550, 1650, 2750, 3850, 4950  |
+
+The range is wide on purpose. Front vowels need a higher ceiling than back vowels, and a range that tops out too low leaves a spare LPC pole that lands between F1 and F2 and gets numbered as F2 — front vowels then plot as back ones. Within each ceiling, Praat's `Formant: Track` decides which poles are F1–F3 by frequency, bandwidth, and continuity, rather than by frequency rank alone.
 
 **Dialect** sets the prior and baseline for monophthong/diphthong classification — see [Per-speaker diphthong detection](#per-speaker-diphthong-detection).
 
@@ -184,7 +186,7 @@ CI runs `just i` on every push and pull request to `main`.
 
 ## Dependencies
 
-- [fasttrackpy](https://fasttrackiverse.github.io/fasttrackpy/) — formant trajectory tracking with automatic ceiling selection
+- [fasttrackpy](https://fasttrackiverse.github.io/fasttrackpy/) — the DCT smoother and loss used to pick each token's formant ceiling
 - [parselmouth](https://github.com/YannickJadoul/Parselmouth) — Python bindings for Praat (silence detection, TextGrids)
 - [Polars](https://pola.rs) — data manipulation
 - [Altair](https://altair-viz.github.io) — interactive 2D plots (vowel space, projections)

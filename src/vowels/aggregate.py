@@ -35,18 +35,19 @@ _BARK_DIMS: tuple[str, str, str] = ("Openness", "Frontness", "Roundness")
 # vowel steady states, and Praat's formant analysis runs on voiceless frames
 # too. Keeping the minimum-velocity search away from the edges is the defence.
 #
-# The diphthong windows are wider and later than the monophthong one because a
-# glide reaches its target late -- typically 80-90% of the way through the
-# word -- and a stop's release transition can run past 50% of a short word.
-# An offset window ending at 75% measures mid-glide and makes real diphthongs
-# (MOUTH especially) look like monophthongs; an onset window starting at 25%
-# lands inside the transition out of an alveolar stop and makes monophthongs
-# (LOT) look like diphthongs. These bounds were chosen on a hand-checked
-# session as the ones that best separate PRICE/MOUTH/CHOICE from the plain
-# monophthongs.
+# The diphthong windows are wider and later than they look necessary, because
+# a glide reaches its target late -- often 80-90% of the way through the word
+# -- and a stop's release transition can run past 40% of a short word. An
+# offset window ending at 75% measures mid-glide and makes real diphthongs
+# (MOUTH especially) look like monophthongs; one running much past 85% picks
+# up coda transitions and inflates the monophthong baseline. These bounds were
+# chosen over sessions 2-7 as the ones that best separate PRICE/MOUTH/CHOICE
+# from each speaker's plain monophthongs (the previous 0.25-0.45 / 0.55-0.75
+# demoted five true diphthongs across those sessions; these demote two, both
+# in one session whose PRICE and MOUTH barely move under any window).
 _MONO_WINDOW: tuple[float, float] = (0.25, 0.75)
-_ONSET_WINDOW: tuple[float, float] = (0.20, 0.50)
-_OFFSET_WINDOW: tuple[float, float] = (0.60, 0.90)
+_ONSET_WINDOW: tuple[float, float] = (0.25, 0.50)
+_OFFSET_WINDOW: tuple[float, float] = (0.60, 0.85)
 
 # Tukey's far-outlier distance. A canonically monophthongal set must clear it
 # to be called a diphthong, so the bar always sits outside the baseline pool it

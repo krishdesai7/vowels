@@ -150,10 +150,14 @@ def diphthongs(
     dialect: DialectOption = DEFAULT_DIALECT,
 ) -> None:
     """Report per-set mono/diphthong classification and the flips from canonical."""
-    diphthong_report(session, dialect)
-    _q3, _iqr, _mono_bar, _diph_bar = baseline_bars(session, dialect)
+    report: pl.DataFrame = diphthong_report(session, dialect)
+    q3, iqr, mono_bar, diph_bar = baseline_bars(session, dialect)
     with pl.Config(tbl_rows=-1):
-        pass
+        typer.echo(report)
+    typer.echo(
+        f"baseline ({dialect.name}): Q3={q3:.3f} IQR={iqr:.3f}  "
+        f"(monophthong if < {mono_bar:.3f}, diphthong if > {diph_bar:.3f})"
+    )
 
 
 @app.command()

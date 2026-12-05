@@ -18,10 +18,12 @@ DIV_ID: Final[str] = "bark-plot"
 
 
 def _load_formants(session: str, dialect: Dialect) -> pl.LazyFrame:
+    # Openness is normalised by the speaker's reference F0, not each word's
+    # own, so intonation doesn't move vowels; see aggregate.speaker_f0.
     return (
         load_points(session, dialect)
-        .pipe(add_bark_dims)
-        .filter(pl.col("F0").is_not_nan())
+        .pipe(add_bark_dims, f0_col="F0_ref")
+        .filter(pl.col("F0_ref").is_not_nan())
     )
 
 

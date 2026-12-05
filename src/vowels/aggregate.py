@@ -28,16 +28,25 @@ def _zscore[T: np.number](x: NDArray[T]) -> NDArray[np.double]:
 
 _BARK_DIMS: tuple[str, str, str] = ("Openness", "Frontness", "Roundness")
 
-# Measurement windows are confined to the middle 50% of the interval, because a
-# labeled interval spans the whole word rather than the vowel alone. Adjacent
-# voiced sonorants (nasals, /w/, /l/, /r/) are tracked as ordinary formant
-# frames, and -- being consonants with *steady* formants -- they masquerade as
-# vowel steady states, so the minimum-velocity criterion does not screen them
-# out. Keeping the search away from the interval edges is the defence. Voiceless
-# obstruents need no such handling: unvoiced frames are simply not tracked.
+# A labeled interval spans the whole word, not the vowel alone, so every
+# measurement is confined to a window of it. Consonant transitions sit at the
+# edges -- and they are tracked like any other frames: adjacent voiced
+# sonorants (nasals, /w/, /l/, /r/) have *steady* formants that masquerade as
+# vowel steady states, and Praat's formant analysis runs on voiceless frames
+# too. Keeping the minimum-velocity search away from the edges is the defence.
+#
+# The diphthong windows are wider and later than the monophthong one because a
+# glide reaches its target late -- typically 80-90% of the way through the
+# word -- and a stop's release transition can run past 50% of a short word.
+# An offset window ending at 75% measures mid-glide and makes real diphthongs
+# (MOUTH especially) look like monophthongs; an onset window starting at 25%
+# lands inside the transition out of an alveolar stop and makes monophthongs
+# (LOT) look like diphthongs. These bounds were chosen on a hand-checked
+# session as the ones that best separate PRICE/MOUTH/CHOICE from the plain
+# monophthongs.
 _MONO_WINDOW: tuple[float, float] = (0.25, 0.75)
-_ONSET_WINDOW: tuple[float, float] = (0.25, 0.45)
-_OFFSET_WINDOW: tuple[float, float] = (0.55, 0.75)
+_ONSET_WINDOW: tuple[float, float] = (0.20, 0.50)
+_OFFSET_WINDOW: tuple[float, float] = (0.60, 0.90)
 
 # Tukey's far-outlier distance. A canonically monophthongal set must clear it
 # to be called a diphthong, so the bar always sits outside the baseline pool it
@@ -170,11 +179,26 @@ def collapse_token(
     return [_point(token, label, set_name, word, *_MONO_WINDOW)]
 
 
-_POINT_COLUMNS: list[str] = ["label", "set", "word", "F0", "F1", "F2", "F3"]
+_POINT_COLUMNS: list[str] = ["label", "set", "word", "F0", "F0_ref", "F1", "F2", "F3"]
+
+
+def speaker_f0(traj: pl.LazyFrame) -> float:
+    """The speaker's reference F0: the median over every voiced frame.
+
+    This is what Openness (``Z1 - Z0``) is normalised by in the plots. Syrdal &
+    Gopal's Z0 is a speaker-size normaliser; using each word's own F0 instead
+    lets list-reading intonation move vowels up and down, because F1 does not
+    rise with F0 to compensate -- so a single value per speaker gives tighter
+    vowel categories. NaN if nothing is voiced.
+    """
+    f0: NDArray[np.double] = traj.select("F0").collect()["F0"].to_numpy()
+    voiced: NDArray[np.double] = f0[~np.isnan(f0)]
+    return float(np.median(voiced)) if voiced.size else float("nan")
 
 
 def points_from_trajectory(traj: pl.LazyFrame, dialect: Dialect) -> pl.LazyFrame:
     classification: dict[str, bool] = classify_sets(traj, dialect)
+    f0_ref: np.double = np.double(speaker_f0(traj))
     rows: list[dict[str, np.double | str]] = []
     for (_token_id,), token in traj.collect().group_by("token_id", maintain_order=True):
         label: str = token["label"][0]
@@ -184,7 +208,10 @@ def points_from_trajectory(traj: pl.LazyFrame, dialect: Dialect) -> pl.LazyFrame
         is_diph: bool = classification.get(
             set_name, set_name in dialect.profile.diphthongs
         )
-        rows.extend(collapse_token(pl.LazyFrame(token), label, is_diph))
+        rows.extend(
+            {**point, "F0_ref": f0_ref}
+            for point in collapse_token(pl.LazyFrame(token), label, is_diph)
+        )
     return pl.LazyFrame(
         rows,
         schema={

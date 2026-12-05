@@ -19,7 +19,7 @@ The parquet holds whole trajectories, not one point per token. Collapsing each t
 
 Requires Python 3.14+ and [`uv`](https://docs.astral.sh/uv/).
 
-```bash
+```shell
 git clone <repo-url>
 cd vowels
 uv sync --frozen
@@ -27,7 +27,7 @@ uv sync --frozen
 
 ## Quickstart
 
-```bash
+```shell
 uv run vowels run <session>
 ```
 
@@ -35,7 +35,7 @@ This runs the full pipeline — silence detection, labeling, formant tracking, a
 
 Options:
 
-```bash
+```shell
 uv run vowels run <session> --gender F                 # speaker gender: M (default), F, or C
 uv run vowels run <session> --dialect RP               # speaker dialect: GA (default) or RP
 uv run vowels run <session> --min-sounding-interval 0.15
@@ -103,7 +103,7 @@ The number of rows must match the number of speech intervals detected in the rec
 
 ### Recording a new session
 
-```bash
+```shell
 uv run vowels record              # next free sessionN
 uv run vowels record <session>    # or name it
 ```
@@ -114,7 +114,7 @@ This creates `sessions/<session>/` with a shuffled copy of `data/labels.csv`, op
 
 The same `labels.csv` feeds the recording prompter, which pages through the `word` column one word at a time (space/enter/→ next, ← back, esc quit) so a speaker can read the list while you record:
 
-```bash
+```shell
 uv run python -m vowels.record_audio            # defaults to data/labels.csv
 uv run python -m vowels.record_audio sessions/session5/labels.csv
 ```
@@ -125,7 +125,7 @@ Run this way, the prompter only displays words; `vowels record` opens it for you
 
 The `run` command chains these steps. You can also run them individually if you need to inspect or adjust intermediate outputs:
 
-```bash
+```shell
 # 1. Detect speech intervals and write a TextGrid
 uv run vowels silences <session>
 uv run vowels silences <session> --min-sounding-interval 0.15  # tune if interval count is off
@@ -160,7 +160,7 @@ Dialect matters because the same sets differ for real phonetic reasons. RP reali
 
 ## CLI reference
 
-```
+```shell
 vowels run <session>          Run the full pipeline
 vowels silences <session>     Detect speech intervals
 vowels label <session>        Assign labels to intervals
@@ -175,7 +175,7 @@ Run `uv run vowels <command> --help` for full option details.
 
 ## Development
 
-```bash
+```shell
 uv run just m   # mutable: sync, type-infer, format, autofix lint, test
 uv run just i   # immutable: frozen sync, type-check, format check, lint, audit, test
 ```

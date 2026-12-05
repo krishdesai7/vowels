@@ -1,8 +1,7 @@
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING
 
 import parselmouth
 import polars as pl
-from fasttrackpy import CandidateTracks, OneTrack, process_audio_file
 
 from ..labels import (
     get_set_name,
@@ -11,6 +10,7 @@ from ..labels import (
 )
 from ..paths import session_dir
 from ..schema import Gender
+from .tracking import TrackSettings, best_track, frame_f0, track_to_df
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -62,8 +62,8 @@ def winner_to_rows(
     set_name: str = get_set_name(normalized)
     word: str = normalized.split("_", 1)[1] if "_" in normalized else ""
     diph: bool = is_diphthong_set(set_name)
-    # fasttrackpy's to_df() "time" is interval-relative (starts near 0 within
-    # the extracted interval), so rel_time is time / span -- NOT (time - t1),
+    # The tracker's "time" is interval-relative (starts near 0 within the
+    # extracted interval), so rel_time is time / span -- NOT (time - t1),
     # which would subtract the absolute interval offset and blow rel_time far
     # outside [0, 1], disabling the steady-state window in aggregation.
     span: float = (t2 - t1) or 1.0
@@ -94,36 +94,36 @@ def winner_to_rows(
     return rows
 
 
-class GenderParams(TypedDict):
-    """The `process_audio_file` tuning knobs that vary by speaker gender."""
+def _gender_params(gender: Gender) -> TrackSettings:
+    """Ceiling search range, analysis window and pitch floor per speaker type.
 
-    min_max_formant: int
-    max_max_formant: int
-    window_length: float
-    pitch_floor: int
-
-
-def _gender_params(gender: Gender) -> GenderParams:
+    The range is deliberately wide: the best ceiling differs by vowel (front
+    vowels need a higher one than back vowels), and a range set too low
+    leaves spare poles that get numbered as formants.
+    """
     if gender == Gender.M:
-        return {
-            "min_max_formant": 4500,
-            "max_max_formant": 5500,
-            "window_length": 0.025,
-            "pitch_floor": 75,
-        }
-    return {
-        "min_max_formant": 5000,
-        "max_max_formant": 6500,
-        "window_length": 0.030,
-        "pitch_floor": 100,
-    }
+        return TrackSettings(
+            min_ceiling=4500,
+            max_ceiling=7000,
+            window_length=0.025,
+            pitch_floor=75,
+            reference=(500, 1500, 2500, 3500, 4500),
+        )
+    return TrackSettings(
+        min_ceiling=5000,
+        max_ceiling=8000,
+        window_length=0.030,
+        pitch_floor=100,
+        reference=(550, 1650, 2750, 3850, 4950),
+    )
 
 
 def extract_formants(session: str, gender: Gender = Gender.M) -> None:
     d: Path = session_dir(session)
     wav_path: Path = d / f"{session}.wav"
     tg_path: Path = d / f"{session}_labeled.TextGrid"
-    params: GenderParams = _gender_params(gender)
+    settings: TrackSettings = _gender_params(gender)
+    sound: parselmouth.Sound = parselmouth.Sound(wav_path.as_posix())
 
     tg: parselmouth.TextGrid = parselmouth.read(tg_path.as_posix())
     labeled_tier: int = 1
@@ -148,20 +148,10 @@ def extract_formants(session: str, gender: Gender = Gender.M) -> None:
         if t2 - t1 < _MIN_DURATION:
             continue
 
-        candidates: CandidateTracks = process_audio_file(
-            wav_path.as_posix(),
-            xmin=t1,
-            xmax=t2,
-            n_formants=4,
-            **params,
-        )
-        winner: OneTrack = candidates.winner
-        # to_df(output="formants") already yields columns:
-        # F1..F4, F1_s..F4_s, B1..B4, error, time, max_formant, n_formant,
-        # smooth_method (+ metadata). winner_to_rows selects the keys it needs.
-        winner_df: pl.DataFrame = winner.to_df(output="formants")
-        # candidates.f0 is sampled at winner.time_domain -> 1:1 with winner_df rows.
-        f0: NDArray[np.double] = candidates.f0
+        part: parselmouth.Sound = sound.extract_part(from_time=t1, to_time=t2)
+        track = best_track(part, settings)
+        winner_df: pl.DataFrame = track_to_df(track)
+        f0: NDArray[np.double] = frame_f0(part, track.time, settings.pitch_floor)
         rows.extend(winner_to_rows(winner_df, f0, token_id, label, t1, t2))
         token_id += 1
 

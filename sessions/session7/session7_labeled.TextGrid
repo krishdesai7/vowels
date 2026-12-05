@@ -1,0 +1,810 @@
+File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0 
+xmax = 127.16904761904762 
+tiers? <exists> 
+size = 1 
+item []: 
+    item [1]:
+        class = "IntervalTier" 
+        name = "silences" 
+        xmin = 0 
+        xmax = 127.16904761904762 
+        intervals: size = 199 
+        intervals [1]:
+            xmin = 0 
+            xmax = 2.5765238095238043 
+            text = "silent" 
+        intervals [2]:
+            xmin = 2.5765238095238043 
+            xmax = 2.880523809523804 
+            text = "BATH_bath" 
+        intervals [3]:
+            xmin = 2.880523809523804 
+            xmax = 3.8645238095238046 
+            text = "silent" 
+        intervals [4]:
+            xmin = 3.8645238095238046 
+            xmax = 4.344523809523804 
+            text = "CURE_your" 
+        intervals [5]:
+            xmin = 4.344523809523804 
+            xmax = 5.272523809523804 
+            text = "silent" 
+        intervals [6]:
+            xmin = 5.272523809523804 
+            xmax = 5.632523809523804 
+            text = "2haPPY_city" 
+        intervals [7]:
+            xmin = 5.632523809523804 
+            xmax = 6.592523809523804 
+            text = "silent" 
+        intervals [8]:
+            xmin = 6.592523809523804 
+            xmax = 6.8085238095238045 
+            text = "STRUT_strut" 
+        intervals [9]:
+            xmin = 6.8085238095238045 
+            xmax = 7.904523809523805 
+            text = "silent" 
+        intervals [10]:
+            xmin = 7.904523809523805 
+            xmax = 8.200523809523805 
+            text = "START_start" 
+        intervals [11]:
+            xmin = 8.200523809523805 
+            xmax = 9.280523809523805 
+            text = "silent" 
+        intervals [12]:
+            xmin = 9.280523809523805 
+            xmax = 9.640523809523804 
+            text = "NURSE_term" 
+        intervals [13]:
+            xmin = 9.640523809523804 
+            xmax = 10.584523809523805 
+            text = "silent" 
+        intervals [14]:
+            xmin = 10.584523809523805 
+            xmax = 10.976523809523805 
+            text = "CHOICE_coin" 
+        intervals [15]:
+            xmin = 10.976523809523805 
+            xmax = 11.904523809523804 
+            text = "silent" 
+        intervals [16]:
+            xmin = 11.904523809523804 
+            xmax = 12.120523809523805 
+            text = "MOUTH_out" 
+        intervals [17]:
+            xmin = 12.120523809523805 
+            xmax = 13.352523809523804 
+            text = "silent" 
+        intervals [18]:
+            xmin = 13.352523809523804 
+            xmax = 13.808523809523805 
+            text = "PALM_palm" 
+        intervals [19]:
+            xmin = 13.808523809523805 
+            xmax = 14.624523809523804 
+            text = "silent" 
+        intervals [20]:
+            xmin = 14.624523809523804 
+            xmax = 15.000523809523804 
+            text = "MOUTH_cow" 
+        intervals [21]:
+            xmin = 15.000523809523804 
+            xmax = 15.928523809523805 
+            text = "silent" 
+        intervals [22]:
+            xmin = 15.928523809523805 
+            xmax = 16.280523809523803 
+            text = "SQUARE_air" 
+        intervals [23]:
+            xmin = 16.280523809523803 
+            xmax = 17.232523809523805 
+            text = "silent" 
+        intervals [24]:
+            xmin = 17.232523809523805 
+            xmax = 17.448523809523806 
+            text = "GOOSE_tooth" 
+        intervals [25]:
+            xmin = 17.448523809523806 
+            xmax = 18.496523809523804 
+            text = "silent" 
+        intervals [26]:
+            xmin = 18.496523809523804 
+            xmax = 18.616523809523805 
+            text = "KIT_ship" 
+        intervals [27]:
+            xmin = 18.616523809523805 
+            xmax = 19.728523809523804 
+            text = "silent" 
+        intervals [28]:
+            xmin = 19.728523809523804 
+            xmax = 20.056523809523803 
+            text = "NEAR_fear" 
+        intervals [29]:
+            xmin = 20.056523809523803 
+            xmax = 20.896523809523806 
+            text = "silent" 
+        intervals [30]:
+            xmin = 20.896523809523806 
+            xmax = 21.304523809523804 
+            text = "FACE_day" 
+        intervals [31]:
+            xmin = 21.304523809523804 
+            xmax = 22.176523809523804 
+            text = "silent" 
+        intervals [32]:
+            xmin = 22.176523809523804 
+            xmax = 22.328523809523805 
+            text = "DRESS_dress" 
+        intervals [33]:
+            xmin = 22.328523809523805 
+            xmax = 23.408523809523803 
+            text = "silent" 
+        intervals [34]:
+            xmin = 23.408523809523803 
+            xmax = 23.664523809523804 
+            text = "THOUGHT_taught" 
+        intervals [35]:
+            xmin = 23.664523809523804 
+            xmax = 24.760523809523804 
+            text = "silent" 
+        intervals [36]:
+            xmin = 24.760523809523804 
+            xmax = 25.128523809523806 
+            text = "SQUARE_square" 
+        intervals [37]:
+            xmin = 25.128523809523806 
+            xmax = 26.032523809523806 
+            text = "silent" 
+        intervals [38]:
+            xmin = 26.032523809523806 
+            xmax = 26.240523809523804 
+            text = "CHOICE_choice" 
+        intervals [39]:
+            xmin = 26.240523809523804 
+            xmax = 27.232523809523805 
+            text = "silent" 
+        intervals [40]:
+            xmin = 27.232523809523805 
+            xmax = 27.608523809523806 
+            text = "PRICE_buy" 
+        intervals [41]:
+            xmin = 27.608523809523806 
+            xmax = 28.448523809523806 
+            text = "silent" 
+        intervals [42]:
+            xmin = 28.448523809523806 
+            xmax = 28.640523809523806 
+            text = "CLOTH_boss" 
+        intervals [43]:
+            xmin = 28.640523809523806 
+            xmax = 29.696523809523804 
+            text = "silent" 
+        intervals [44]:
+            xmin = 29.696523809523804 
+            xmax = 29.840523809523805 
+            text = "TRAP_tap" 
+        intervals [45]:
+            xmin = 29.840523809523805 
+            xmax = 30.840523809523805 
+            text = "silent" 
+        intervals [46]:
+            xmin = 30.840523809523805 
+            xmax = 31.184523809523807 
+            text = "NEAR_near" 
+        intervals [47]:
+            xmin = 31.184523809523807 
+            xmax = 32.256523809523806 
+            text = "silent" 
+        intervals [48]:
+            xmin = 32.256523809523806 
+            xmax = 32.448523809523806 
+            text = "DRESS_bed" 
+        intervals [49]:
+            xmin = 32.448523809523806 
+            xmax = 33.5205238095238 
+            text = "silent" 
+        intervals [50]:
+            xmin = 33.5205238095238 
+            xmax = 33.6485238095238 
+            text = "TRAP_trap" 
+        intervals [51]:
+            xmin = 33.6485238095238 
+            xmax = 34.680523809523805 
+            text = "silent" 
+        intervals [52]:
+            xmin = 34.680523809523805 
+            xmax = 34.912523809523805 
+            text = "FLEECE_beat" 
+        intervals [53]:
+            xmin = 34.912523809523805 
+            xmax = 36.000523809523806 
+            text = "silent" 
+        intervals [54]:
+            xmin = 36.000523809523806 
+            xmax = 36.2885238095238 
+            text = "2coMMA_quota" 
+        intervals [55]:
+            xmin = 36.2885238095238 
+            xmax = 37.1845238095238 
+            text = "silent" 
+        intervals [56]:
+            xmin = 37.1845238095238 
+            xmax = 37.39252380952381 
+            text = "CLOTH_cloth" 
+        intervals [57]:
+            xmin = 37.39252380952381 
+            xmax = 38.2885238095238 
+            text = "silent" 
+        intervals [58]:
+            xmin = 38.2885238095238 
+            xmax = 38.62452380952381 
+            text = "NORTH_war" 
+        intervals [59]:
+            xmin = 38.62452380952381 
+            xmax = 39.47252380952381 
+            text = "silent" 
+        intervals [60]:
+            xmin = 39.47252380952381 
+            xmax = 39.8005238095238 
+            text = "GOAT_know" 
+        intervals [61]:
+            xmin = 39.8005238095238 
+            xmax = 41.56052380952381 
+            text = "silent" 
+        intervals [62]:
+            xmin = 41.56052380952381 
+            xmax = 41.768523809523806 
+            text = "NURSE_nurse" 
+        intervals [63]:
+            xmin = 41.768523809523806 
+            xmax = 42.85652380952381 
+            text = "silent" 
+        intervals [64]:
+            xmin = 42.85652380952381 
+            xmax = 43.1205238095238 
+            text = "CURE_pure" 
+        intervals [65]:
+            xmin = 43.1205238095238 
+            xmax = 44.0565238095238 
+            text = "silent" 
+        intervals [66]:
+            xmin = 44.0565238095238 
+            xmax = 44.256523809523806 
+            text = "FORCE_force" 
+        intervals [67]:
+            xmin = 44.256523809523806 
+            xmax = 45.256523809523806 
+            text = "silent" 
+        intervals [68]:
+            xmin = 45.256523809523806 
+            xmax = 45.4805238095238 
+            text = "NORTH_north" 
+        intervals [69]:
+            xmin = 45.4805238095238 
+            xmax = 46.552523809523805 
+            text = "silent" 
+        intervals [70]:
+            xmin = 46.552523809523805 
+            xmax = 46.848523809523805 
+            text = "NEAR_here" 
+        intervals [71]:
+            xmin = 46.848523809523805 
+            xmax = 47.832523809523806 
+            text = "silent" 
+        intervals [72]:
+            xmin = 47.832523809523806 
+            xmax = 47.976523809523805 
+            text = "LOT_stop" 
+        intervals [73]:
+            xmin = 47.976523809523805 
+            xmax = 49.08852380952381 
+            text = "silent" 
+        intervals [74]:
+            xmin = 49.08852380952381 
+            xmax = 49.39252380952381 
+            text = "PRICE_try" 
+        intervals [75]:
+            xmin = 49.39252380952381 
+            xmax = 50.34452380952381 
+            text = "silent" 
+        intervals [76]:
+            xmin = 50.34452380952381 
+            xmax = 50.5445238095238 
+            text = "START_heart" 
+        intervals [77]:
+            xmin = 50.5445238095238 
+            xmax = 51.5445238095238 
+            text = "silent" 
+        intervals [78]:
+            xmin = 51.5445238095238 
+            xmax = 51.88052380952381 
+            text = "TRAP_bad" 
+        intervals [79]:
+            xmin = 51.88052380952381 
+            xmax = 52.81652380952381 
+            text = "silent" 
+        intervals [80]:
+            xmin = 52.81652380952381 
+            xmax = 53.15252380952381 
+            text = "GOAT_home" 
+        intervals [81]:
+            xmin = 53.15252380952381 
+            xmax = 54.016523809523804 
+            text = "silent" 
+        intervals [82]:
+            xmin = 54.016523809523804 
+            xmax = 54.28052380952381 
+            text = "BATH_path" 
+        intervals [83]:
+            xmin = 54.28052380952381 
+            xmax = 55.336523809523804 
+            text = "silent" 
+        intervals [84]:
+            xmin = 55.336523809523804 
+            xmax = 55.68852380952381 
+            text = "PALM_psalm" 
+        intervals [85]:
+            xmin = 55.68852380952381 
+            xmax = 56.616523809523805 
+            text = "silent" 
+        intervals [86]:
+            xmin = 56.616523809523805 
+            xmax = 56.98452380952381 
+            text = "2haPPY_coffee" 
+        intervals [87]:
+            xmin = 56.98452380952381 
+            xmax = 57.824523809523804 
+            text = "silent" 
+        intervals [88]:
+            xmin = 57.824523809523804 
+            xmax = 58.192523809523806 
+            text = "CHOICE_join" 
+        intervals [89]:
+            xmin = 58.192523809523806 
+            xmax = 59.016523809523804 
+            text = "silent" 
+        intervals [90]:
+            xmin = 59.016523809523804 
+            xmax = 59.21652380952381 
+            text = "LOT_got" 
+        intervals [91]:
+            xmin = 59.21652380952381 
+            xmax = 60.296523809523805 
+            text = "silent" 
+        intervals [92]:
+            xmin = 60.296523809523805 
+            xmax = 60.512523809523806 
+            text = "GOAT_goat" 
+        intervals [93]:
+            xmin = 60.512523809523806 
+            xmax = 61.53652380952381 
+            text = "silent" 
+        intervals [94]:
+            xmin = 61.53652380952381 
+            xmax = 61.680523809523805 
+            text = "FOOT_put" 
+        intervals [95]:
+            xmin = 61.680523809523805 
+            xmax = 62.84052380952381 
+            text = "silent" 
+        intervals [96]:
+            xmin = 62.84052380952381 
+            xmax = 63.1605238095238 
+            text = "NORTH_storm" 
+        intervals [97]:
+            xmin = 63.1605238095238 
+            xmax = 64.0965238095238 
+            text = "silent" 
+        intervals [98]:
+            xmin = 64.0965238095238 
+            xmax = 64.39252380952381 
+            text = "NEAR_beer" 
+        intervals [99]:
+            xmin = 64.39252380952381 
+            xmax = 65.23252380952381 
+            text = "silent" 
+        intervals [100]:
+            xmin = 65.23252380952381 
+            xmax = 65.54452380952381 
+            text = "MOUTH_mouth" 
+        intervals [101]:
+            xmin = 65.54452380952381 
+            xmax = 66.5125238095238 
+            text = "silent" 
+        intervals [102]:
+            xmin = 66.5125238095238 
+            xmax = 66.7605238095238 
+            text = "CURE_cure" 
+        intervals [103]:
+            xmin = 66.7605238095238 
+            xmax = 67.7045238095238 
+            text = "silent" 
+        intervals [104]:
+            xmin = 67.7045238095238 
+            xmax = 68.00852380952381 
+            text = "BATH_dance" 
+        intervals [105]:
+            xmin = 68.00852380952381 
+            xmax = 68.9925238095238 
+            text = "silent" 
+        intervals [106]:
+            xmin = 68.9925238095238 
+            xmax = 69.28852380952381 
+            text = "FLEECE_bleed" 
+        intervals [107]:
+            xmin = 69.28852380952381 
+            xmax = 70.2245238095238 
+            text = "silent" 
+        intervals [108]:
+            xmin = 70.2245238095238 
+            xmax = 70.3285238095238 
+            text = "FOOT_foot" 
+        intervals [109]:
+            xmin = 70.3285238095238 
+            xmax = 71.41652380952381 
+            text = "silent" 
+        intervals [110]:
+            xmin = 71.41652380952381 
+            xmax = 71.5525238095238 
+            text = "STRUT_cup" 
+        intervals [111]:
+            xmin = 71.5525238095238 
+            xmax = 72.6005238095238 
+            text = "silent" 
+        intervals [112]:
+            xmin = 72.6005238095238 
+            xmax = 72.8165238095238 
+            text = "STRUT_trunk" 
+        intervals [113]:
+            xmin = 72.8165238095238 
+            xmax = 73.7365238095238 
+            text = "silent" 
+        intervals [114]:
+            xmin = 73.7365238095238 
+            xmax = 74.00052380952381 
+            text = "LOT_dot" 
+        intervals [115]:
+            xmin = 74.00052380952381 
+            xmax = 74.95252380952381 
+            text = "silent" 
+        intervals [116]:
+            xmin = 74.95252380952381 
+            xmax = 75.2725238095238 
+            text = "FORCE_door" 
+        intervals [117]:
+            xmin = 75.2725238095238 
+            xmax = 76.26452380952381 
+            text = "silent" 
+        intervals [118]:
+            xmin = 76.26452380952381 
+            xmax = 76.4485238095238 
+            text = "THOUGHT_thought" 
+        intervals [119]:
+            xmin = 76.4485238095238 
+            xmax = 77.39252380952381 
+            text = "silent" 
+        intervals [120]:
+            xmin = 77.39252380952381 
+            xmax = 77.62452380952381 
+            text = "THOUGHT_caught" 
+        intervals [121]:
+            xmin = 77.62452380952381 
+            xmax = 78.54452380952381 
+            text = "silent" 
+        intervals [122]:
+            xmin = 78.54452380952381 
+            xmax = 78.72052380952381 
+            text = "CLOTH_cross" 
+        intervals [123]:
+            xmin = 78.72052380952381 
+            xmax = 79.72052380952381 
+            text = "silent" 
+        intervals [124]:
+            xmin = 79.72052380952381 
+            xmax = 79.84852380952381 
+            text = "KIT_kit" 
+        intervals [125]:
+            xmin = 79.84852380952381 
+            xmax = 80.8965238095238 
+            text = "silent" 
+        intervals [126]:
+            xmin = 80.8965238095238 
+            xmax = 81.20852380952381 
+            text = "SQUARE_fair" 
+        intervals [127]:
+            xmin = 81.20852380952381 
+            xmax = 82.08052380952381 
+            text = "silent" 
+        intervals [128]:
+            xmin = 82.08052380952381 
+            xmax = 82.33652380952381 
+            text = "PRICE_hide" 
+        intervals [129]:
+            xmin = 82.33652380952381 
+            xmax = 83.26452380952381 
+            text = "silent" 
+        intervals [130]:
+            xmin = 83.26452380952381 
+            xmax = 83.5605238095238 
+            text = "PALM_calm" 
+        intervals [131]:
+            xmin = 83.5605238095238 
+            xmax = 84.41652380952381 
+            text = "silent" 
+        intervals [132]:
+            xmin = 84.41652380952381 
+            xmax = 84.69652380952381 
+            text = "THOUGHT_jaw" 
+        intervals [133]:
+            xmin = 84.69652380952381 
+            xmax = 85.5765238095238 
+            text = "silent" 
+        intervals [134]:
+            xmin = 85.5765238095238 
+            xmax = 85.8405238095238 
+            text = "GOOSE_food" 
+        intervals [135]:
+            xmin = 85.8405238095238 
+            xmax = 86.5765238095238 
+            text = "silent" 
+        intervals [136]:
+            xmin = 86.5765238095238 
+            xmax = 86.8085238095238 
+            text = "DRESS_wet" 
+        intervals [137]:
+            xmin = 86.8085238095238 
+            xmax = 87.7605238095238 
+            text = "silent" 
+        intervals [138]:
+            xmin = 87.7605238095238 
+            xmax = 87.9125238095238 
+            text = "FOOT_book" 
+        intervals [139]:
+            xmin = 87.9125238095238 
+            xmax = 89.0485238095238 
+            text = "silent" 
+        intervals [140]:
+            xmin = 89.0485238095238 
+            xmax = 89.18452380952381 
+            text = "DRESS_step" 
+        intervals [141]:
+            xmin = 89.18452380952381 
+            xmax = 90.18452380952381 
+            text = "silent" 
+        intervals [142]:
+            xmin = 90.18452380952381 
+            xmax = 90.3445238095238 
+            text = "TRAP_cat" 
+        intervals [143]:
+            xmin = 90.3445238095238 
+            xmax = 91.4085238095238 
+            text = "silent" 
+        intervals [144]:
+            xmin = 91.4085238095238 
+            xmax = 91.6805238095238 
+            text = "CURE_sure" 
+        intervals [145]:
+            xmin = 91.6805238095238 
+            xmax = 92.59252380952381 
+            text = "silent" 
+        intervals [146]:
+            xmin = 92.59252380952381 
+            xmax = 92.7925238095238 
+            text = "GOOSE_goose" 
+        intervals [147]:
+            xmin = 92.7925238095238 
+            xmax = 93.84852380952381 
+            text = "silent" 
+        intervals [148]:
+            xmin = 93.84852380952381 
+            xmax = 94.0165238095238 
+            text = "KIT_bit" 
+        intervals [149]:
+            xmin = 94.0165238095238 
+            xmax = 95.08052380952381 
+            text = "silent" 
+        intervals [150]:
+            xmin = 95.08052380952381 
+            xmax = 95.3285238095238 
+            text = "NURSE_work" 
+        intervals [151]:
+            xmin = 95.3285238095238 
+            xmax = 96.3285238095238 
+            text = "silent" 
+        intervals [152]:
+            xmin = 96.3285238095238 
+            xmax = 96.7925238095238 
+            text = "NORTH_born" 
+        intervals [153]:
+            xmin = 96.7925238095238 
+            xmax = 97.46452380952381 
+            text = "silent" 
+        intervals [154]:
+            xmin = 97.46452380952381 
+            xmax = 97.77652380952381 
+            text = "GOAT_boat" 
+        intervals [155]:
+            xmin = 97.77652380952381 
+            xmax = 98.77652380952381 
+            text = "silent" 
+        intervals [156]:
+            xmin = 98.77652380952381 
+            xmax = 98.9365238095238 
+            text = "FLEECE_fleece" 
+        intervals [157]:
+            xmin = 98.9365238095238 
+            xmax = 100.00052380952381 
+            text = "silent" 
+        intervals [158]:
+            xmin = 100.00052380952381 
+            xmax = 100.20852380952381 
+            text = "PRICE_price" 
+        intervals [159]:
+            xmin = 100.20852380952381 
+            xmax = 101.23252380952381 
+            text = "silent" 
+        intervals [160]:
+            xmin = 101.23252380952381 
+            xmax = 101.46452380952381 
+            text = "LOT_lot" 
+        intervals [161]:
+            xmin = 101.46452380952381 
+            xmax = 102.51252380952381 
+            text = "silent" 
+        intervals [162]:
+            xmin = 102.51252380952381 
+            xmax = 102.7605238095238 
+            text = "FOOT_good" 
+        intervals [163]:
+            xmin = 102.7605238095238 
+            xmax = 103.72852380952381 
+            text = "silent" 
+        intervals [164]:
+            xmin = 103.72852380952381 
+            xmax = 103.9925238095238 
+            text = "PALM_spa" 
+        intervals [165]:
+            xmin = 103.9925238095238 
+            xmax = 104.9205238095238 
+            text = "silent" 
+        intervals [166]:
+            xmin = 104.9205238095238 
+            xmax = 105.2165238095238 
+            text = "FLEECE_bleed" 
+        intervals [167]:
+            xmin = 105.2165238095238 
+            xmax = 106.08052380952381 
+            text = "silent" 
+        intervals [168]:
+            xmin = 106.08052380952381 
+            xmax = 106.4805238095238 
+            text = "2leTTER_letter" 
+        intervals [169]:
+            xmin = 106.4805238095238 
+            xmax = 107.28852380952381 
+            text = "silent" 
+        intervals [170]:
+            xmin = 107.28852380952381 
+            xmax = 107.6565238095238 
+            text = "CHOICE_boy" 
+        intervals [171]:
+            xmin = 107.6565238095238 
+            xmax = 108.4485238095238 
+            text = "silent" 
+        intervals [172]:
+            xmin = 108.4485238095238 
+            xmax = 108.7605238095238 
+            text = "SQUARE_care" 
+        intervals [173]:
+            xmin = 108.7605238095238 
+            xmax = 109.6085238095238 
+            text = "silent" 
+        intervals [174]:
+            xmin = 109.6085238095238 
+            xmax = 109.7605238095238 
+            text = "FLEECE_speak" 
+        intervals [175]:
+            xmin = 109.7605238095238 
+            xmax = 110.80052380952381 
+            text = "silent" 
+        intervals [176]:
+            xmin = 110.80052380952381 
+            xmax = 110.92852380952381 
+            text = "KIT_sit" 
+        intervals [177]:
+            xmin = 110.92852380952381 
+            xmax = 111.9605238095238 
+            text = "silent" 
+        intervals [178]:
+            xmin = 111.9605238095238 
+            xmax = 112.31252380952381 
+            text = "2haPPY_happy" 
+        intervals [179]:
+            xmin = 112.31252380952381 
+            xmax = 113.0485238095238 
+            text = "silent" 
+        intervals [180]:
+            xmin = 113.0485238095238 
+            xmax = 113.2965238095238 
+            text = "FACE_bait" 
+        intervals [181]:
+            xmin = 113.2965238095238 
+            xmax = 114.2725238095238 
+            text = "silent" 
+        intervals [182]:
+            xmin = 114.2725238095238 
+            xmax = 114.4485238095238 
+            text = "NURSE_hurt" 
+        intervals [183]:
+            xmin = 114.4485238095238 
+            xmax = 115.5285238095238 
+            text = "silent" 
+        intervals [184]:
+            xmin = 115.5285238095238 
+            xmax = 115.85652380952381 
+            text = "FLEECE_feel" 
+        intervals [185]:
+            xmin = 115.85652380952381 
+            xmax = 116.74452380952381 
+            text = "silent" 
+        intervals [186]:
+            xmin = 116.74452380952381 
+            xmax = 117.03252380952381 
+            text = "START_far" 
+        intervals [187]:
+            xmin = 117.03252380952381 
+            xmax = 117.9365238095238 
+            text = "silent" 
+        intervals [188]:
+            xmin = 117.9365238095238 
+            xmax = 118.3205238095238 
+            text = "2coMMA_sofa" 
+        intervals [189]:
+            xmin = 118.3205238095238 
+            xmax = 119.1205238095238 
+            text = "silent" 
+        intervals [190]:
+            xmin = 119.1205238095238 
+            xmax = 119.3045238095238 
+            text = "FACE_face" 
+        intervals [191]:
+            xmin = 119.3045238095238 
+            xmax = 120.26452380952381 
+            text = "silent" 
+        intervals [192]:
+            xmin = 120.26452380952381 
+            xmax = 120.46452380952381 
+            text = "FORCE_porch" 
+        intervals [193]:
+            xmin = 120.46452380952381 
+            xmax = 121.48852380952381 
+            text = "silent" 
+        intervals [194]:
+            xmin = 121.48852380952381 
+            xmax = 121.87252380952381 
+            text = "2leTTER_paper" 
+        intervals [195]:
+            xmin = 121.87252380952381 
+            xmax = 122.6085238095238 
+            text = "silent" 
+        intervals [196]:
+            xmin = 122.6085238095238 
+            xmax = 123.03252380952381 
+            text = "2leTTER_butter" 
+        intervals [197]:
+            xmin = 123.03252380952381 
+            xmax = 123.85652380952381 
+            text = "silent" 
+        intervals [198]:
+            xmin = 123.85652380952381 
+            xmax = 124.15252380952381 
+            text = "2coMMA_comma" 
+        intervals [199]:
+            xmin = 124.15252380952381 
+            xmax = 127.16904761904762 
+            text = "silent" 

@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 import numpy as np
@@ -9,6 +8,7 @@ import pytest
 import vowels.pipeline.formants as formants_mod
 from vowels import parse_labels
 from vowels.pipeline.formants import _gender_params, extract_formants, winner_to_rows
+from vowels.pipeline.tracking import Track, TrackSettings
 from vowels.schema import Gender
 
 if TYPE_CHECKING:
@@ -65,7 +65,7 @@ def test_time_and_formant_columns_preserved() -> None:
 
 
 def test_winner_to_rows_schema_and_rel_time() -> None:
-    # fasttrackpy's to_df() "time" is interval-relative (starts near 0), NOT
+    # The tracker's "time" is interval-relative (starts near 0), NOT
     # the absolute file time. rel_time must therefore be time / span, so a
     # token spanning t1=1.0..t2=1.2 with interval-relative times 0.0..0.2 maps
     # onto [0, 1].
@@ -147,7 +147,7 @@ def test_winner_to_rows_zero_span_guard() -> None:
 
 def test_winner_to_rows_rel_time_in_unit_range_for_late_interval() -> None:
     # Regression: a token late in the file (large absolute t1) whose
-    # fasttrackpy interval-relative times start near 0 and are edge-trimmed.
+    # interval-relative times start near 0 and are edge-trimmed.
     # rel_time must stay within [0, 1] regardless of the absolute offset --
     # the earlier bug subtracted t1 from an already-relative time, producing
     # rel_time near -100 and disabling the steady-state window entirely.
@@ -186,23 +186,32 @@ def test_winner_to_rows_rel_time_in_unit_range_for_late_interval() -> None:
 
 
 def test_gender_params_male() -> None:
-    assert _gender_params(Gender.M) == {
-        "min_max_formant": 4500,
-        "max_max_formant": 5500,
-        "window_length": 0.025,
-        "pitch_floor": 75,
-    }
+    assert _gender_params(Gender.M) == TrackSettings(
+        min_ceiling=4500,
+        max_ceiling=7000,
+        window_length=0.025,
+        pitch_floor=75,
+        reference=(500, 1500, 2500, 3500, 4500),
+    )
 
 
 def test_gender_params_non_male() -> None:
-    expected: dict[str, float | int] = {
-        "min_max_formant": 5000,
-        "max_max_formant": 6500,
-        "window_length": 0.030,
-        "pitch_floor": 100,
-    }
+    expected: TrackSettings = TrackSettings(
+        min_ceiling=5000,
+        max_ceiling=8000,
+        window_length=0.030,
+        pitch_floor=100,
+        reference=(550, 1650, 2750, 3850, 4950),
+    )
     assert _gender_params(Gender.F) == expected
     assert _gender_params(Gender.C) == expected
+
+
+def test_gender_ceiling_ranges_reach_front_vowel_ceilings() -> None:
+    # A range topping out at 5500 Hz (the old male setting) left a spare pole
+    # between F1 and F2 in front vowels; the search must reach well above it.
+    assert _gender_params(Gender.M).max_ceiling >= 6500
+    assert _gender_params(Gender.F).max_ceiling >= 7500
 
 
 # ---------------------------------------------------------------------------
@@ -222,8 +231,10 @@ def test_extract_formants_orchestration(
     # Redirect all session path resolution into tmp_path
     monkeypatch.setattr(formants_mod, "session_dir", lambda _: session_d)
 
-    # Placeholder WAV — contents irrelevant because process_audio_file is mocked
-    (session_d / f"{session}.wav").write_bytes(b"")
+    # A real (silent) WAV, since the whole file is loaded up front; its
+    # contents are irrelevant because the tracker is mocked.
+    silence: parselmouth.Sound = parselmouth.Sound(np.zeros(16000), 16000.0)
+    silence.save(str(session_d / f"{session}.wav"), "WAV")
 
     # Build a real TextGrid via parselmouth and write to file
     # Intervals: [0.00, 0.05] "silent"  (skipped — label check)
@@ -240,27 +251,30 @@ def test_extract_formants_orchestration(
     tg_path: Path = session_d / f"{session}_labeled.TextGrid"
     parselmouth.praat.call(tg, "Write to text file", str(tg_path))
 
-    # Stub: process_audio_file -> fake candidates with 3 frames each call
+    # Stub the tracker: a fixed 3-frame track for every token.
     n_frames = 3
-    winner_df = pl.DataFrame({
-        "time": [0.1, 0.2, 0.3],
-        "F1": [400.0] * n_frames,
-        "F2": [2000.0] * n_frames,
-        "F3": [2800.0] * n_frames,
-        "F1_s": [400.0] * n_frames,
-        "F2_s": [2000.0] * n_frames,
-        "F3_s": [2800.0] * n_frames,
-        "B1": [50.0] * n_frames,
-        "B2": [80.0] * n_frames,
-        "B3": [120.0] * n_frames,
-        "max_formant": [5000.0] * n_frames,
-        "error": [0.01] * n_frames,
-    })
-    f0: NDArray[np.double] = np.array([120.0, 121.0, 119.0])
-    fake_winner: SimpleNamespace = SimpleNamespace(to_df=lambda **_kw: winner_df)
-    fake_candidates: SimpleNamespace = SimpleNamespace(winner=fake_winner, f0=f0)
+    fake_track: Track = Track(
+        time=np.array([0.1, 0.2, 0.3]),
+        formants=np.array([
+            [400.0] * n_frames,
+            [2000.0] * n_frames,
+            [2800.0] * n_frames,
+        ]),
+        bandwidths=np.array([[50.0] * n_frames, [80.0] * n_frames, [120.0] * n_frames]),
+        smoothed=np.array([
+            [400.0] * n_frames,
+            [2000.0] * n_frames,
+            [2800.0] * n_frames,
+        ]),
+        ceiling=5000.0,
+        error=0.01,
+        missing=0.0,
+    )
+    monkeypatch.setattr(formants_mod, "best_track", lambda *_a, **_kw: fake_track)
     monkeypatch.setattr(
-        formants_mod, "process_audio_file", lambda *_a, **_kw: fake_candidates
+        formants_mod,
+        "frame_f0",
+        lambda *_a, **_kw: np.array([120.0, 121.0, 119.0]),
     )
 
     extract_formants(session, Gender.M)

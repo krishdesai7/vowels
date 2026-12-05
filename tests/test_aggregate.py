@@ -14,9 +14,11 @@ from vowels.aggregate import (
     collapse_token,
     diphthong_report,
     points_from_trajectory,
+    speaker_f0,
     steady_state_index,
     token_displacement,
 )
+from vowels.bark import add_bark_dims
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -176,10 +178,14 @@ def test_points_from_trajectory_classifies_then_collapses() -> None:
         "set",
         "word",
         "F0",
+        "F0_ref",
         "F1",
         "F2",
         "F3",
     }
+    assert points.select(pl.col("F0_ref").unique()).collect()["F0_ref"].to_list() == [
+        120.0
+    ]
     labels: dict[str, pl.Series] = points.select("label").collect().to_dict()
     assert "PRICE_buy:1" in labels["label"]
     assert "PRICE_buy:2" in labels["label"]
@@ -200,6 +206,45 @@ def test_displacement_large_for_diphthong() -> None:
     f2: NDArray[np.double] = np.linspace(900.0, 2300.0, 11)
     lf: pl.LazyFrame = _frames(rel, [500.0] * 11, list(f2))
     assert token_displacement(lf) > 1.0
+
+
+def test_displacement_reaches_a_late_glide_target() -> None:
+    # A MOUTH-like glide: steady nucleus, then F1/F2 fall only in the last
+    # third of the word and settle at ~85%. The offset must be measured at the
+    # settled target, not mid-glide.
+    rel: NDArray[np.double] = np.linspace(0.0, 1.0, 41)
+    f1: NDArray[np.double] = np.interp(
+        rel, [0.0, 0.55, 0.85, 1.0], [800, 800, 420, 420]
+    )
+    f2: NDArray[np.double] = np.interp(
+        rel, [0.0, 0.55, 0.85, 1.0], [1300, 1300, 950, 950]
+    )
+    lf: pl.LazyFrame = _frames(rel, list(f1), list(f2))
+    ends: pl.DataFrame = add_bark_dims(
+        pl.LazyFrame({
+            "F0": [120.0, 120.0],
+            "F1": [800.0, 420.0],
+            "F2": [1300.0, 950.0],
+            "F3": [2500.0, 2500.0],
+        })
+    ).collect()
+    dims: NDArray[np.double] = ends.select(
+        "Openness", "Frontness", "Roundness"
+    ).to_numpy()
+    nucleus_to_target: float = float(np.linalg.norm(dims[1] - dims[0]))
+    assert token_displacement(lf) == pytest.approx(nucleus_to_target, abs=0.25)
+
+
+def test_speaker_f0_is_median_of_voiced_frames() -> None:
+    traj: pl.LazyFrame = pl.LazyFrame({
+        "F0": [100.0, float("nan"), 120.0, 200.0, float("nan")],
+    })
+    assert speaker_f0(traj) == pytest.approx(120.0)
+
+
+def test_speaker_f0_nan_when_nothing_voiced() -> None:
+    traj: pl.LazyFrame = pl.LazyFrame({"F0": [float("nan")] * 3})
+    assert math.isnan(speaker_f0(traj))
 
 
 def test_displacement_nan_without_f0() -> None:

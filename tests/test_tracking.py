@@ -9,7 +9,9 @@ from vowels.pipeline.tracking import (
     N_FORMANTS,
     Track,
     best_track,
+    pick_shared,
     pick_track,
+    shared_ceiling,
     smooth_and_score,
     track_to_df,
 )
@@ -82,10 +84,45 @@ def test_best_track_recovers_synthetic_formants(
     np.testing.assert_allclose(got, expected, rtol=0.08, err_msg=name)
 
 
-def _fake(error: float, missing: float) -> Track:
+def _fake(error: float, missing: float, ceiling: float = 5000.0) -> Track:
     t: NDArray[np.double] = np.array([0.0, 0.1])
     f: NDArray[np.double] = np.ones((N_FORMANTS, 2))
-    return Track(t, f, f, f, ceiling=5000.0, error=error, missing=missing)
+    return Track(t, f, f, f, ceiling=ceiling, error=error, missing=missing)
+
+
+def _cands(errors: list[float], missing: list[float] | None = None) -> list[Track]:
+    miss: list[float] = missing or [0.0] * len(errors)
+    return [
+        _fake(e, m, ceiling=4500.0 + 500 * i)
+        for i, (e, m) in enumerate(zip(errors, miss, strict=True))
+    ]
+
+
+def test_shared_ceiling_outvotes_one_odd_token() -> None:
+    # Two tokens are smoothest at ceiling 1; the third, alone, prefers 0.
+    group: list[list[Track]] = [
+        _cands([0.10, 0.01, 0.10]),
+        _cands([0.10, 0.01, 0.10]),
+        _cands([0.01, 0.02, 0.10]),
+    ]
+    assert shared_ceiling(group) == 1
+    assert [t.ceiling for t in pick_shared(group)] == [5000.0] * 3
+
+
+def test_shared_ceiling_uses_relative_not_absolute_error() -> None:
+    # A rough token (errors ~10x the other's) must not outvote a smooth one
+    # just by being rough: each counts by how much worse a ceiling is than
+    # its own best.
+    rough: list[Track] = _cands([1.0, 1.2])  # prefers 0, mildly
+    smooth: list[Track] = _cands([0.05, 0.01])  # prefers 1, strongly
+    assert shared_ceiling([rough, smooth]) == 1
+
+
+def test_pick_shared_falls_back_when_shared_candidate_unusable() -> None:
+    ok: list[Track] = _cands([0.10, 0.01])
+    gappy: list[Track] = _cands([0.02, 0.01], missing=[0.0, 0.9])
+    picks: list[Track] = pick_shared([ok, ok, gappy])
+    assert [t.ceiling for t in picks] == [5000.0, 5000.0, 4500.0]
 
 
 def test_pick_track_prefers_smoothest_usable() -> None:
@@ -133,3 +170,24 @@ def test_track_to_df_columns() -> None:
         "error",
     }
     assert df["max_formant"].to_list() == [5000.0, 5000.0]
+
+
+def test_untrackable_candidate_is_unusable_not_fatal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Praat's Track refuses outright when some frame has fewer poles than the
+    # tracks requested; one such ceiling must not abort the whole extraction.
+    from vowels.pipeline import tracking
+
+    def refuse(*_a: object, **_kw: object) -> None:
+        raise parselmouth.PraatError("Number of tracks (3) should not exceed ...")
+
+    monkeypatch.setattr(tracking, "tracked_formants", refuse)
+    track: Track = tracking.track_at_ceiling(
+        _vowel([(500, 60), (1500, 90), (2500, 150)]), 5000.0, _gender_params(Gender.M)
+    )
+    assert track.missing == pytest.approx(1.0)
+    assert np.isinf(track.error)
+    assert pick_track([track, _fake(error=0.5, missing=0.0)]).error == pytest.approx(
+        0.5
+    )

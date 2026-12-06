@@ -270,7 +270,7 @@ def test_extract_formants_orchestration(
         error=0.01,
         missing=0.0,
     )
-    monkeypatch.setattr(formants_mod, "best_track", lambda *_a, **_kw: fake_track)
+    monkeypatch.setattr(formants_mod, "candidates", lambda *_a, **_kw: [fake_track])
     monkeypatch.setattr(
         formants_mod,
         "frame_f0",

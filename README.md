@@ -43,7 +43,7 @@ uv run vowels run <session> --min-sounding-interval 0.15
 
 `./run.sh <session> [gender] [dialect]` is a thin wrapper over the same command.
 
-**Gender** sets the max-formant _search range_ (the best ceiling is picked per token, FastTrack-style, as the one giving the smoothest tracks), the analysis window, the pitch floor, and the neutral-vowel reference formants Praat's formant tracker assigns poles against:
+**Gender** sets the max-formant _search range_ (the best ceiling is picked FastTrack-style, as the one giving the smoothest tracks, and shared by all tokens of a lexical set — the right ceiling depends on the speaker and the vowel, not the word), the analysis window, the pitch floor, and the neutral-vowel reference formants Praat's formant tracker assigns poles against:
 
 | Gender | Max-formant range | Window | Pitch floor | Reference F1–F5 (Hz)         |
 | ------ | ----------------- | ------ | ----------- | ---------------------------- |

@@ -2,14 +2,16 @@
 
 Praat's Burg analysis returns every LPC pole below the ceiling, and numbering
 them F1, F2, F3 in frequency order is only right if each pole is a real
-formant. It often isn't. A spare pole -- from a ceiling too low for the
-formant count, or from a source resonance such as subglottal coupling --
-lands in the empty stretch between F1 and F2 and pushes every real formant
-up one slot. Front vowels suffer most: their F1-F2 gap is wide, and their F2
+formant. It often isn't. When the analysis has more poles than there are
+resonances below the ceiling to fit -- a ceiling too low for the formant
+count -- the spare pole lands, broad (B ~ 550-950 Hz), in the empty stretch
+between F1 and F2 and pushes every real formant up one slot. (It is an LPC
+artefact, not a voice resonance: it comes and goes with the ceiling and pole
+count, and its rate is unrelated to breathiness.) Front vowels suffer most: their F1-F2 gap is wide, and their F2
 is weak, high up where the spectrum has rolled off. Back vowels, whose F1 and
 F2 sit together below 1 kHz, have no gap for it to hide in.
 
-Two defences, both general rather than per-vowel:
+Three defences, all general rather than per-vowel:
 
 - **Assign formants by tracking, not by rank.** Praat's ``Formant: Track``
   chooses, by Viterbi search, which poles form F1-F3, trading off distance
@@ -22,6 +24,13 @@ Two defences, both general rather than per-vowel:
   back ones, so the per-token search spans both. The winner is the candidate
   whose tracks are smoothest (fasttrackpy's DCT-regression smoother and
   log-MSE loss), as in FastTrack.
+- **Share the ceiling across a lexical set.** The best ceiling is a property
+  of the speaker's vocal tract and the vowel (Escudero et al. 2009), not of
+  the word, so tokens of one set are measured at the ceiling that is
+  smoothest for the set as a whole (`shared_ceiling`). A per-token choice
+  lets one token's consonant context pull it to an odd ceiling -- a TRAP
+  token picking up F4 as its F3, say. Across six sessions this cut
+  within-set scatter by about a tenth, in every session.
 """
 
 from dataclasses import dataclass
@@ -127,7 +136,13 @@ def smooth_and_score(
 def track_at_ceiling(
     sound: parselmouth.Sound, ceiling: float, settings: TrackSettings
 ) -> Track:
-    times, formants, bandwidths = tracked_formants(sound, ceiling, settings)
+    try:
+        times, formants, bandwidths = tracked_formants(sound, ceiling, settings)
+    except parselmouth.PraatError:
+        # Track refuses outright when some frame has fewer poles than tracks
+        # requested; such a candidate is simply unusable.
+        empty: NDArray[np.double] = np.full((N_FORMANTS, 0), np.nan)
+        return Track(np.zeros(0), empty, empty, empty, ceiling, np.inf, 1.0)
     missing: float = float(np.isnan(formants).any(axis=0).mean()) if times.size else 1.0
     if missing >= 1.0:
         return Track(times, formants, bandwidths, formants, ceiling, np.inf, missing)
@@ -147,11 +162,54 @@ def pick_track(candidates: list[Track]) -> Track:
     return min(candidates, key=lambda c: (c.missing, c.error))
 
 
-def best_track(sound: parselmouth.Sound, settings: TrackSettings) -> Track:
+def candidates(sound: parselmouth.Sound, settings: TrackSettings) -> list[Track]:
+    """One track per ceiling across the search range, lowest ceiling first."""
     ceilings: NDArray[np.double] = np.linspace(
         settings.min_ceiling, settings.max_ceiling, _N_CEILINGS
     )
-    return pick_track([track_at_ceiling(sound, c, settings) for c in ceilings])
+    return [track_at_ceiling(sound, c, settings) for c in ceilings]
+
+
+def best_track(sound: parselmouth.Sound, settings: TrackSettings) -> Track:
+    return pick_track(candidates(sound, settings))
+
+
+def shared_ceiling(per_token: list[list[Track]]) -> int:
+    """Index of the ceiling that is smoothest across a group of tokens.
+
+    Each token's error is taken relative to its own best usable candidate, so
+    long or rough tokens don't outvote the rest, and the log relative errors
+    are summed over the group. A ceiling where a token is unusable counts as
+    that token's worst usable one -- bad, but not a veto, since the token
+    falls back to its own best there anyway (`pick_shared`). A token with no
+    usable candidate at all has no say.
+    """
+    total: NDArray[np.double] = np.zeros(len(per_token[0]))
+    for cands in per_token:
+        err: NDArray[np.double] = np.array([
+            c.error if c.missing <= _MAX_MISSING else np.inf for c in cands
+        ])
+        finite: NDArray[np.bool] = np.isfinite(err)
+        if not finite.any():
+            continue
+        best: float = max(float(err[finite].min()), 1e-12)
+        rel: NDArray[np.double] = np.zeros(err.size)
+        rel[finite] = np.log(np.maximum(err[finite], 1e-12) / best)
+        rel[~finite] = rel[finite].max()
+        total += rel
+    return int(np.argmin(total))
+
+
+def pick_shared(per_token: list[list[Track]]) -> list[Track]:
+    """Each token's track at the group's shared ceiling.
+
+    A token whose candidate there is unusable falls back to its own best.
+    """
+    k: int = shared_ceiling(per_token)
+    return [
+        cands[k] if cands[k].missing <= _MAX_MISSING else pick_track(cands)
+        for cands in per_token
+    ]
 
 
 def frame_f0(

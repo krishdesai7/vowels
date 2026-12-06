@@ -10,7 +10,14 @@ from ..labels import (
 )
 from ..paths import session_dir
 from ..schema import Gender
-from .tracking import TrackSettings, best_track, frame_f0, track_to_df
+from .tracking import (
+    Track,
+    TrackSettings,
+    candidates,
+    frame_f0,
+    pick_shared,
+    track_to_df,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -131,8 +138,9 @@ def extract_formants(session: str, gender: Gender = Gender.M) -> None:
         tg, "Get number of intervals", labeled_tier
     )
 
-    rows: list[dict] = []
-    token_id: int = 0
+    # Pass 1: every token's candidate tracks. Pass 2 picks one ceiling per
+    # lexical set (see tracking.shared_ceiling), so all candidates are kept.
+    tokens: list[tuple[str, float, float, parselmouth.Sound, list[Track]]] = []
     for i in range(1, n_intervals + 1):
         label: str | None = parselmouth.praat.call(
             tg, "Get label of interval", labeled_tier, i
@@ -147,13 +155,23 @@ def extract_formants(session: str, gender: Gender = Gender.M) -> None:
         )
         if t2 - t1 < _MIN_DURATION:
             continue
-
         part: parselmouth.Sound = sound.extract_part(from_time=t1, to_time=t2)
-        track = best_track(part, settings)
+        tokens.append((label, t1, t2, part, candidates(part, settings)))
+
+    by_set: dict[str, list[int]] = {}
+    for idx, (label, *_rest) in enumerate(tokens):
+        by_set.setdefault(get_set_name(normalize_label(label)[0]), []).append(idx)
+    chosen: dict[int, Track] = {}
+    for members in by_set.values():
+        picks: list[Track] = pick_shared([tokens[m][4] for m in members])
+        chosen.update(zip(members, picks, strict=True))
+
+    rows: list[dict] = []
+    for token_id, (label, t1, t2, part, _cands) in enumerate(tokens):
+        track: Track = chosen[token_id]
         winner_df: pl.DataFrame = track_to_df(track)
         f0: NDArray[np.double] = frame_f0(part, track.time, settings.pitch_floor)
         rows.extend(winner_to_rows(winner_df, f0, token_id, label, t1, t2))
-        token_id += 1
 
     if not rows:
         return

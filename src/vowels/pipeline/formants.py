@@ -58,7 +58,7 @@ def parse_labels(df: pl.LazyFrame) -> pl.LazyFrame:
 
 def winner_to_rows(
     winner_df: pl.DataFrame,
-    f0: np.ndarray,
+    f0: NDArray[np.double],
     token_id: int,
     label: str,
     t1: float,
@@ -67,8 +67,8 @@ def winner_to_rows(
     if len(f0) != winner_df.height:
         raise ValueError(f"f0 length {len(f0)} != winner_df rows {winner_df.height}")
     normalized, disyll = normalize_label(label)
-    set_name: str = get_set_name(normalized)
-    word: str = normalized.split("_", 1)[1] if "_" in normalized else ""
+    set_name: str = get_set_name(label=normalized)
+    word: str = normalized.split(sep="_", maxsplit=1)[1] if "_" in normalized else ""
     diph: bool = is_diphthong_set(set_name)
     # The tracker's "time" is interval-relative (starts near 0 within the
     # extracted interval), so rel_time is time / span -- NOT (time - t1),
@@ -76,7 +76,7 @@ def winner_to_rows(
     # outside [0, 1], disabling the steady-state window in aggregation.
     span: float = (t2 - t1) or 1.0
     rows: list[dict] = []
-    for i, frame in enumerate(winner_df.iter_rows(named=True)):
+    for i, frame in enumerate(iterable=winner_df.iter_rows(named=True)):
         rows.append({
             "token_id": token_id,
             "label": label,
@@ -131,9 +131,9 @@ def extract_formants(session: str, gender: Gender = Gender.M) -> None:
     wav_path: Path = d / f"{session}.wav"
     tg_path: Path = d / f"{session}_labeled.TextGrid"
     settings: TrackSettings = _gender_params(gender)
-    sound: parselmouth.Sound = parselmouth.Sound(wav_path.as_posix())
+    sound: parselmouth.Sound = parselmouth.Sound(path=wav_path.as_posix())
 
-    tg: parselmouth.TextGrid = parselmouth.read(tg_path.as_posix())
+    tg: parselmouth.TextGrid = parselmouth.read(path=tg_path.as_posix())
     labeled_tier: int = 1
     n_intervals: int = parselmouth.praat.call(
         tg, "Get number of intervals", labeled_tier

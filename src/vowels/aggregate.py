@@ -160,6 +160,46 @@ def _point(
     }
 
 
+def _median_point(
+    token: pl.LazyFrame, label: str, set_name: str, word: str, lo: float, hi: float
+) -> dict[str, np.double | str]:
+    """One point per token: each formant's median over the window's frames.
+
+    Used for monophthongs instead of a single minimum-velocity frame. Short lax
+    vowels (KIT, DRESS, STRUT) have no plateau, so the "steadiest" frame lands
+    anywhere along the onset/coda transitions -- often at the window's edge,
+    where a stop closure flattens the track (session 7's KIT_ship sat 140 Hz
+    below its siblings in F1). The median is anchored to the vowel's middle and
+    shrugs off single mis-tracked frames, at the cost of pulling vowels slightly
+    toward the centre of the space (~5-8% across sessions 2, 4, 5, 7). F0 is the
+    median voiced F0 in the window, else the token's mean voiced F0.
+    """
+    actual: pl.DataFrame = token.collect()
+    rel: NDArray[np.double] = actual["rel_time"].to_numpy()
+    in_window: NDArray[np.bool] = (rel >= lo) & (rel <= hi)
+    if not in_window.any():
+        in_window = np.full(rel.shape[0], True, dtype=np.bool)
+
+    def window_median(col: str) -> np.double:
+        values: NDArray[np.double] = actual[col].to_numpy()[in_window]
+        finite: NDArray[np.double] = values[~np.isnan(values)]
+        return np.double(np.median(finite)) if finite.size else np.double(np.nan)
+
+    f0: np.double = window_median("F0")
+    if math.isnan(f0):
+        voiced: NDArray[np.double] = actual["F0"].drop_nans().to_numpy()
+        f0 = np.double(voiced.mean()) if voiced.size else np.double(np.nan)
+    return {
+        "label": label,
+        "set": set_name,
+        "word": word,
+        "F0": f0,
+        "F1": window_median("F1_s"),
+        "F2": window_median("F2_s"),
+        "F3": window_median("F3_s"),
+    }
+
+
 def collapse_token(
     token: pl.LazyFrame, label: str, is_diphthong: bool
 ) -> list[dict[str, np.double | str]]:
@@ -177,7 +217,7 @@ def collapse_token(
         lo: float = SECOND_VOWEL_CENTER_RATIO - _DISYLLABIC_HALF_WINDOW
         hi: float = SECOND_VOWEL_CENTER_RATIO + _DISYLLABIC_HALF_WINDOW
         return [_point(token, label, set_name, word, lo, hi)]
-    return [_point(token, label, set_name, word, *_MONO_WINDOW)]
+    return [_median_point(token, label, set_name, word, *_MONO_WINDOW)]
 
 
 _POINT_COLUMNS: list[str] = [

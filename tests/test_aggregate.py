@@ -135,23 +135,72 @@ def test_disyllabic_targets_second_syllable_window() -> None:
     assert rows[0]["word"] == "butter"
 
 
-def test_nan_f0_falls_back_to_token_mean() -> None:
-    rel: NDArray[np.double] = np.linspace(0.0, 1.0, 5)
-    f0: list[float] = [110.0, float("nan"), 130.0, 130.0, 110.0]
+def test_monophthong_f0_is_window_median_of_voiced_frames() -> None:
+    rel: NDArray[np.double] = np.linspace(0.0, 1.0, 5)  # window holds .25/.5/.75
+    f0: list[float] = [110.0, float("nan"), 130.0, 140.0, 110.0]
     lf: pl.LazyFrame = _frames(rel, [500] * 5, [1500] * 5, f0=f0)
     rows: list[dict[str, np.double | str]] = collapse_token(
         lf, "KIT_bit", is_diphthong=False
     )
-    # Formants are flat and Z0 is anchored per token, so every frame has zero
-    # Bark velocity and the first candidate (index 1) wins. Its F0 is NaN, so
-    # the point must fall back to the token mean of 110, 130, 130, 110.
+    assert rows[0]["F0"] == pytest.approx(135.0)
+
+
+def test_monophthong_f0_falls_back_to_token_mean() -> None:
+    # No voiced frame inside the window: use the token's mean voiced F0.
+    rel: NDArray[np.double] = np.linspace(0.0, 1.0, 5)
+    nan: float = float("nan")
+    f0: list[float] = [110.0, nan, nan, nan, 130.0]
+    lf: pl.LazyFrame = _frames(rel, [500] * 5, [1500] * 5, f0=f0)
+    rows: list[dict[str, np.double | str]] = collapse_token(
+        lf, "KIT_bit", is_diphthong=False
+    )
     assert rows[0]["F0"] == pytest.approx(120.0)
 
 
+def test_monophthong_ignores_flat_closure_tail() -> None:
+    # Session 7's KIT_ship: F1 rises to a peak mid-vowel, then falls into the
+    # /p/ closure and flattens there. The flattest frame in the window sits in
+    # that tail; the window median must stay with the vowel instead.
+    rel: NDArray[np.double] = np.linspace(0.0, 1.0, 21)
+    f1: NDArray[np.double] = np.array(
+        [
+            440,
+            442,
+            443,
+            448,
+            458,
+            475,
+            495,
+            505,
+            512,
+            516,
+            510,
+            490,
+            460,
+            430,
+            405,
+            385,
+            375,
+            372,
+            372,
+            372,
+            372,
+        ],
+        dtype=np.double,
+    )
+    lf: pl.LazyFrame = _frames(rel, f1, [2050] * 21)
+    rows: list[dict[str, np.double | str]] = collapse_token(
+        lf, "KIT_ship", is_diphthong=False
+    )
+    in_window: NDArray[np.double] = f1[(rel >= 0.25) & (rel <= 0.75)]
+    assert rows[0]["F1"] == pytest.approx(float(np.median(in_window)))
+    assert cast("float", rows[0]["F1"]) > 450.0
+
+
 def test_all_nan_f0_still_yields_a_point() -> None:
-    # A wholly unvoiced token (seen in real data) has no F0 to anchor Bark to,
-    # so _with_bark returns None and selection falls back to z-scored Hz. The
-    # token must still produce a usable point rather than blowing up.
+    # A wholly unvoiced token (seen in real data) has no F0 at all. The
+    # monophthong median does not need one, so the token must still produce a
+    # usable point (with NaN F0) rather than blowing up.
     rel: NDArray[np.double] = np.linspace(0.0, 1.0, 5)
     f1: NDArray[np.double] = np.array([500.0, 500.0, 700.0, 500.0, 500.0])
     lf: pl.LazyFrame = _frames(rel, f1, [1500] * 5, f0=[float("nan")] * 5)
@@ -160,7 +209,7 @@ def test_all_nan_f0_still_yields_a_point() -> None:
     )
     assert len(rows) == 1
     assert math.isnan(cast("float", rows[0]["F0"]))
-    assert rows[0]["F1"] in (500.0, 700.0)
+    assert rows[0]["F1"] == pytest.approx(500.0)
 
 
 def test_points_from_trajectory_classifies_then_collapses() -> None:

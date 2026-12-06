@@ -8,6 +8,7 @@ from ..aggregate import GLIDE_DIPH, GLIDE_RHOTIC, load_points
 from ..paths import session_dir, standards_file
 from ..schema import GROUPS, Dialect, Wells
 from .ellipse import precompute_ellipse
+from .reference import reference_layers
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -18,6 +19,8 @@ _DIPH_NAMES: frozenset[str] = frozenset(s for s in GROUPS.get("Diphthongs", []))
 # (showDiph) and, in a rhotic dialect, a vowel moving into its rhotic
 # (showRhotic), drawn dashed. See aggregate.is_rhotic_glide.
 GLIDE_ON: str = f'(datum.glide === "{GLIDE_RHOTIC}" ? showRhotic : showDiph)'
+_WIDTH: float = 650.0
+_HEIGHT: float = 550.0
 _DASHED: list[int] = [6, 4]
 _SOLID: list[int] = [1, 0]
 
@@ -37,17 +40,14 @@ def has_glide(lf: pl.LazyFrame, glide: str) -> bool:
     return not lf.filter(pl.col("glide") == glide).limit(1).collect().is_empty()
 
 
-def domain_anchor(
-    frames: list[pl.LazyFrame], x: alt.X, y: alt.Y, cols: list[str]
-) -> alt.Chart:
+def domain_anchor(extent: pl.DataFrame, x: alt.X, y: alt.Y) -> alt.Chart:
     """Invisible, tooltip-less layer holding every toggleable mark's position.
 
     Toggles hide marks by filtering them out (an opacity-0 mark still answers
     hover with its tooltip), which would otherwise shrink the shared scale
     domains to whatever is left visible. This layer keeps the axes fixed.
     """
-    data: pl.DataFrame = pl.concat([f.select(cols) for f in frames]).collect()
-    return alt.Chart(data).mark_point(opacity=0).encode(x=x, y=y)
+    return alt.Chart(extent).mark_point(opacity=0).encode(x=x, y=y)
 
 
 def _text_color(hex_color: str) -> str:
@@ -90,21 +90,6 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
     diph_vis: str = f"showWords && {GLIDE_ON} && ({sets})"
     diph_means_vis: str = f"showMeans && {GLIDE_ON} && ({sets})"
 
-    # Layer 1: IPA reference text
-    std_df: pl.DataFrame = pl.read_parquet(standards_file).drop_nulls(
-        subset=["F1", "F2"]
-    )
-    ref_layer: alt.Chart = (
-        alt
-        .Chart(std_df)
-        .mark_text(color="#c0c0c0", fontSize=11, fontWeight="bold")
-        .encode(
-            x=alt.X("F2:Q", scale=alt.Scale(reverse=True), title="F2 (Hz)"),
-            y=alt.Y("F1:Q", scale=alt.Scale(reverse=True), title="F1 (Hz)"),
-            text="label:N",
-        )
-    )
-
     # Layer 2: Confidence ellipses (monophthongs only)
     ellipse_records: list[dict] = []
     for s in sorted(mono_lf.select("set").unique().collect()["set"].to_list()):
@@ -123,19 +108,31 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
                     "idx": k,
                 })
 
+    x_enc: alt.X = alt.X("F2:Q", scale=alt.Scale(reverse=True), title="F2 (Hz)")
+    y_enc: alt.Y = alt.Y("F1:Q", scale=alt.Scale(reverse=True), title="F1 (Hz)")
+    extent: pl.DataFrame = pl.concat([
+        lf.select("F2", "F1").collect(),
+        pl.DataFrame(ellipse_records, schema={"F2": pl.Float64, "F1": pl.Float64}),
+    ])
+
+    # Layer 1: IPA reference labels
+    std_df: pl.DataFrame = pl.read_parquet(standards_file).drop_nulls(
+        subset=["F1", "F2"]
+    )
     layers: list[alt.Chart] = [
-        domain_anchor(
-            [
-                lf,
-                pl.LazyFrame(
-                    ellipse_records, schema={"F2": pl.Float64, "F1": pl.Float64}
-                ),
-            ],
-            alt.X("F2:Q", scale=alt.Scale(reverse=True)),
-            alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
-            ["F2", "F1"],
+        domain_anchor(extent, x_enc, y_enc),
+        *reference_layers(
+            std_df,
+            x_enc,
+            y_enc,
+            "F2",
+            "F1",
+            extent=extent,
+            x_reverse=True,
+            width=_WIDTH,
+            height=_HEIGHT,
+            split_rounding=True,
         ),
-        ref_layer,
     ]
 
     if ellipse_records:
@@ -233,7 +230,7 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
         )
         f2_rng: float = (f2_max - f2_min) or 1.0
         f1_rng: float = (f1_max - f1_min) or 1.0
-        chart_w, chart_h = 650.0, 550.0
+        chart_w, chart_h = _WIDTH, _HEIGHT
 
         def _angle_expr() -> pl.Expr:
             return (
@@ -366,7 +363,7 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
             *set_params.values(),
         )
         .resolve_scale(x="shared", y="shared")
-        .properties(width=650, height=550, title=f"Vowel Space — {session}")
+        .properties(width=_WIDTH, height=_HEIGHT, title=f"Vowel Space — {session}")
         .configure_view(strokeWidth=0)
     )
 

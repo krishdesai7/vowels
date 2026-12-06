@@ -9,6 +9,7 @@ from ..bark import add_bark_dims
 from ..paths import session_dir, standards_file
 from ..schema import GROUPS, Dialect, Wells
 from .ellipse import precompute_ellipse
+from .reference import reference_layers
 from .vowel_space import (
     GLIDE_ON,
     _inject_controls,
@@ -450,6 +451,8 @@ _AXIS_TITLES: Final[dict[str, str]] = {
     "Roundness": "Roundness (Z3 - Z2)",
 }
 
+_PROJ_SIZE: Final[float] = 380.0
+
 # Mirror the IPA vowel chart convention: front vowels left, open vowels down.
 _AXIS_REVERSED: Final[dict[str, bool]] = {
     "Frontness": True,
@@ -482,17 +485,6 @@ def _projection_chart(
         title=_AXIS_TITLES[y_col],
     )
 
-    ref_layer: alt.Chart = (
-        alt
-        .Chart(std_lf.collect())
-        .mark_text(color="#c0c0c0", fontSize=11, fontWeight="bold")
-        .encode(
-            x=alt.X(f"{x_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[x_col])),
-            y=alt.Y(f"{y_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[y_col])),
-            text="label:N",
-        )
-    )
-
     # Confidence ellipses
     ellipse_records: list[dict[str, float | str]] = []
     for s in sorted(mono_lf.select("set").unique().collect()["set"].to_list()):
@@ -511,21 +503,25 @@ def _projection_chart(
                     "idx": k,
                 })
 
+    extent: pl.DataFrame = pl.concat([
+        mono_lf.select(x_col, y_col).collect(),
+        diph_lf.select(x_col, y_col).collect(),
+        pl.DataFrame(ellipse_records, schema={x_col: pl.Float64, y_col: pl.Float64}),
+    ])
     layers: list[alt.Chart] = [
-        domain_anchor(
-            [
-                mono_lf,
-                diph_lf,
-                pl.LazyFrame(
-                    ellipse_records,
-                    schema={x_col: pl.Float64, y_col: pl.Float64},
-                ),
-            ],
+        domain_anchor(extent, x_enc, y_enc),
+        *reference_layers(
+            std_lf.collect(),
             x_enc,
             y_enc,
-            [x_col, y_col],
+            x_col,
+            y_col,
+            extent=extent,
+            x_reverse=_AXIS_REVERSED[x_col],
+            width=_PROJ_SIZE,
+            height=_PROJ_SIZE,
+            split_rounding="Roundness" not in (x_col, y_col),
         ),
-        ref_layer,
     ]
     if ellipse_records:
         layers.append(
@@ -738,7 +734,7 @@ def _projection_chart(
         alt
         .layer(*layers)
         .resolve_scale(x="shared", y="shared")
-        .properties(width=380, height=380, title=f"{x_col} × {y_col}")
+        .properties(width=_PROJ_SIZE, height=_PROJ_SIZE, title=f"{x_col} × {y_col}")
     )
 
 

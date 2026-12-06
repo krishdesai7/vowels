@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import altair as alt
 import polars as pl
 
-from ..aggregate import load_points
+from ..aggregate import GLIDE_DIPH, GLIDE_RHOTIC, load_points
 from ..paths import session_dir, standards_file
 from ..schema import GROUPS, Dialect, Wells
 from .ellipse import precompute_ellipse
@@ -13,6 +13,28 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _DIPH_NAMES: frozenset[str] = frozenset(s for s in GROUPS.get("Diphthongs", []))
+
+# Arrows come in two kinds, each behind its own toggle: a gliding nucleus
+# (showDiph) and, in a rhotic dialect, a vowel moving into its rhotic
+# (showRhotic), drawn dashed. See aggregate.is_rhotic_glide.
+GLIDE_ON: str = f'(datum.glide === "{GLIDE_RHOTIC}" ? showRhotic : showDiph)'
+_DASHED: list[int] = [6, 4]
+_SOLID: list[int] = [1, 0]
+
+
+def glide_dash(width_scale: float = 1.0) -> dict[str, object]:
+    """strokeDash encoding: dashed for rhotic arrows, solid for diphthongs."""
+    return {
+        "condition": {
+            "test": f'datum.glide === "{GLIDE_RHOTIC}"',
+            "value": [d * width_scale for d in _DASHED],
+        },
+        "value": _SOLID,
+    }
+
+
+def has_glide(lf: pl.LazyFrame, glide: str) -> bool:
+    return not lf.filter(pl.col("glide") == glide).limit(1).collect().is_empty()
 
 
 def _text_color(hex_color: str) -> str:
@@ -37,6 +59,7 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
     means_param: alt.Parameter = alt.param(name="showMeans", value=True)
     mono_param: alt.Parameter = alt.param(name="showMono", value=True)
     diph_param: alt.Parameter = alt.param(name="showDiph", value=True)
+    rhotic_param: alt.Parameter = alt.param(name="showRhotic", value=True)
 
     # One boolean param per lexical set, toggled by injected set buttons
     set_params: dict[str, alt.Parameter] = {
@@ -51,8 +74,8 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
     mono_vis: str = f"showWords && showMono && ({sets})"
     means_vis: str = f"showMeans && showMono && ({sets})"
     ellipse_vis: str = f"showMono && ({sets})"
-    diph_vis: str = f"showWords && showDiph && ({sets})"
-    diph_means_vis: str = f"showMeans && showDiph && ({sets})"
+    diph_vis: str = f"showWords && {GLIDE_ON} && ({sets})"
+    diph_means_vis: str = f"showMeans && {GLIDE_ON} && ({sets})"
 
     # Layer 1: IPA reference text
     std_df: pl.DataFrame = pl.read_parquet(standards_file).drop_nulls(
@@ -164,7 +187,7 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
         )
         diph_means_lf: pl.LazyFrame = (
             diph_lf
-            .group_by(["set", "point_num"])
+            .group_by(["set", "glide", "point_num"])
             .agg(pl.col.F1.mean(), pl.col.F2.mean())
             .sort(["set", "point_num"])
         )
@@ -205,7 +228,7 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
             .rename({"F1": "F1_s", "F2": "F2_s"})
         )
         pt2_t: pl.LazyFrame = diph_lf.filter(pl.col("point_num") == 2).select(
-            "token", "set", "F1", "F2", "word"
+            "token", "set", "glide", "F1", "F2", "word"
         )
         tok_arr: pl.LazyFrame = pt2_t.join(pt1_t, on=["token", "set"]).with_columns(
             _angle_expr()
@@ -219,6 +242,7 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
         )
         pt2_m: pl.LazyFrame = diph_means_lf.filter(pl.col("point_num") == 2).select([
             "set",
+            "glide",
             "F1",
             "F2",
         ])
@@ -235,6 +259,7 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
                 x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
                 y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
+                strokeDash=glide_dash(),
                 detail="token:N",
                 order=alt.Order("point_num:O"),
                 opacity=alt
@@ -283,6 +308,7 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
                 x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
                 y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
+                strokeDash=glide_dash(2.0),
                 detail="set:N",
                 order=alt.Order("point_num:O"),
                 opacity=alt
@@ -321,7 +347,12 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
         alt
         .layer(*layers)
         .add_params(
-            words_param, means_param, mono_param, diph_param, *set_params.values()
+            words_param,
+            means_param,
+            mono_param,
+            diph_param,
+            rhotic_param,
+            *set_params.values(),
         )
         .resolve_scale(x="shared", y="shared")
         .properties(width=650, height=550, title=f"Vowel Space — {session}")
@@ -329,7 +360,9 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
     )
 
 
-def _inject_controls(html: str, *, has_diph: bool, set_colors: dict[str, str]) -> str:
+def _inject_controls(
+    html: str, *, has_diph: bool, has_rhotic: bool, set_colors: dict[str, str]
+) -> str:
     def btn(sig: str, label: str) -> str:
         return f'<button class="vt-btn active" data-signal="{sig}">{label}</button>'
 
@@ -344,6 +377,8 @@ def _inject_controls(html: str, *, has_diph: bool, set_colors: dict[str, str]) -
     type_html: str = btn("showMono", "Monophthongs")
     if has_diph:
         type_html += btn("showDiph", "Diphthongs")
+    if has_rhotic:
+        type_html += btn("showRhotic", "R-coloured")
 
     groups_with_data: list[tuple[str, str]] = [
         (
@@ -473,11 +508,14 @@ def _inject_controls(html: str, *, has_diph: bool, set_colors: dict[str, str]) -
 
 def save_chart(session: str, dialect: Dialect) -> None:
     lf: pl.LazyFrame = load_points(session, dialect)
-    has_diph: bool = lf.select("label").collect()["label"].str.contains(":").any()
+    has_diph: bool = has_glide(lf, GLIDE_DIPH)
+    has_rhotic: bool = has_glide(lf, GLIDE_RHOTIC)
     all_sets: list[str] = sorted(lf.select("set").unique().collect()["set"].to_list())
     set_colors: dict[str, str] = {s: Wells[s].color for s in all_sets}
 
     out_path: Path = session_dir(session) / f"{session}_vowel_space.html"
     html: str = build_chart(lf, session).to_html()
-    html = _inject_controls(html, has_diph=has_diph, set_colors=set_colors)
+    html = _inject_controls(
+        html, has_diph=has_diph, has_rhotic=has_rhotic, set_colors=set_colors
+    )
     out_path.write_text(html)

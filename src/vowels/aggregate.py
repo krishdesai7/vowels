@@ -180,7 +180,36 @@ def collapse_token(
     return [_point(token, label, set_name, word, *_MONO_WINDOW)]
 
 
-_POINT_COLUMNS: list[str] = ["label", "set", "word", "F0", "F0_ref", "F1", "F2", "F3"]
+_POINT_COLUMNS: list[str] = [
+    "label",
+    "set",
+    "word",
+    "glide",
+    "F0",
+    "F0_ref",
+    "F1",
+    "F2",
+    "F3",
+]
+_STRING_COLUMNS: Final[frozenset[str]] = frozenset({"label", "set", "word", "glide"})
+
+# How a token is drawn: one point ("mono"), or an onset->offset arrow for a
+# gliding nucleus ("diph") or a vowel moving into a rhotic ("rhotic").
+GLIDE_MONO: Final[str] = "mono"
+GLIDE_DIPH: Final[str] = "diph"
+GLIDE_RHOTIC: Final[str] = "rhotic"
+
+
+def is_rhotic_glide(set_name: str, dialect: Dialect) -> bool:
+    """Whether a set is drawn as a vowel-into-rhotic arrow in this dialect.
+
+    In a rhotic dialect the r-coloured sets always move: F3 falls to meet F2
+    as the tongue moves into the rhotic, by as much as a true diphthong's
+    glide. That movement is part of the vowel, so it is drawn -- as its own
+    kind of arrow, not as a diphthong, and whatever the displacement score.
+    """
+    profile: DialectProfile = dialect.profile
+    return profile.rhotic and set_name in profile.r_colored
 
 
 def speaker_f0(traj: pl.LazyFrame) -> float:
@@ -209,15 +238,18 @@ def points_from_trajectory(traj: pl.LazyFrame, dialect: Dialect) -> pl.LazyFrame
         is_diph: bool = classification.get(
             set_name, set_name in dialect.profile.diphthongs
         )
+        # A disyllabic token is measured on its second syllable only, so it
+        # stays a point even in an r-coloured set (leTTER).
+        rhotic: bool = is_rhotic_glide(set_name, dialect) and not is_disyllabic(label)
+        glide: str = GLIDE_RHOTIC if rhotic else GLIDE_DIPH if is_diph else GLIDE_MONO
         rows.extend(
-            {**point, "F0_ref": f0_ref}
-            for point in collapse_token(pl.LazyFrame(token), label, is_diph)
+            {**point, "glide": glide, "F0_ref": f0_ref}
+            for point in collapse_token(pl.LazyFrame(token), label, is_diph or rhotic)
         )
     return pl.LazyFrame(
         rows,
         schema={
-            c: (pl.Utf8 if c in ("label", "set", "word") else pl.Float64)
-            for c in _POINT_COLUMNS
+            c: (pl.Utf8 if c in _STRING_COLUMNS else pl.Float64) for c in _POINT_COLUMNS
         },
     )
 
@@ -297,6 +329,9 @@ def _decide(
     """
     if disyll.get(set_name):
         return False
+    if profile.rhotic and set_name in profile.r_colored:
+        # Rhotic, not gliding: drawn as its own arrow (`is_rhotic_glide`).
+        return False
     if score > q3 + _FAR_FENCE * iqr:
         return True
     if score <= q3:
@@ -344,7 +379,15 @@ def diphthong_report(session: str, dialect: Dialect) -> pl.DataFrame:
             "n": counts.get(set_name, 0),
             "score": round(set_score[set_name], 3),
             "canonical": "diphthong" if canonical_diph else "monophthong",
-            "final": "diphthong" if final_diph else "monophthong",
+            "final": (
+                "rhotic"
+                if set_name in profile.r_colored
+                and profile.rhotic
+                and not disyll.get(set_name)
+                else "diphthong"
+                if final_diph
+                else "monophthong"
+            ),
             "flipped": canonical_diph != final_diph,
         })
     return pl.DataFrame(

@@ -158,7 +158,9 @@ The decision is Bayesian-flavoured: the dialect's canonical classification is th
 
 Dialect matters because the same sets differ for real phonetic reasons. RP realizes NEAR/SQUARE/CURE as centring diphthongs (`ɪə, ɛə, ʊə`) — they genuinely glide. GA realizes them as vowel + rhotic (`ɪr, ɛr, ʊr`), whose falling F3 reads as large Bark displacement with no gliding nucleus, so GA excludes its eight r-colored sets from both the gliding prior and the baseline pool. Pass the wrong dialect to a rhotic speaker and the r-colored sets inflate the baseline, swallowing the genuine diphthongs.
 
-`vowels diphthongs` prints the whole decision table (`set, n, score, canonical, final, flipped`) plus the baseline thresholds, so every call and every flip from canonical is inspectable.
+That movement into the rhotic is still part of the vowel, and it is as large as a true diphthong's glide, so in a rhotic dialect every r-colored set is drawn as an onset→offset arrow — **dashed**, to tell it apart from a diphthong's solid one, and with its own **R-coloured** toggle in the plot sidebar. These sets are never classified as diphthongs. Disyllabic sets (leTTER) are measured on one syllable and stay single points.
+
+`vowels diphthongs` prints the whole decision table (`set, n, score, canonical, final, flipped`) — `final` is `monophthong`, `diphthong` or `rhotic` — plus the baseline thresholds, so every call and every flip from canonical is inspectable.
 
 ## CLI reference
 

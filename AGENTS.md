@@ -112,6 +112,8 @@ Whether a Wells set is realized as a monophthong or a diphthong varies by speake
 
 `schema.Dialect` (`GA`, `RP`) carries a `DialectProfile` with the dialect's rhoticity, expected IPA per set, gliding prior, and r-colored sets. The prior and baseline are dialect-specific because the same sets differ for real phonetic reasons: RP realizes NEAR/SQUARE/CURE as centering diphthongs (they glide), whereas GA realizes them as vowel + rhotic, whose falling F3 reads as large Bark displacement with no gliding nucleus — so GA excludes its eight r-colored sets from the baseline pool and from the gliding prior. Pass the wrong dialect and a rhotic speaker's r-colored sets will inflate the baseline and swallow the genuine diphthongs.
 
+In a rhotic dialect the r-colored sets are nonetheless drawn as onset→offset arrows (`aggregate.is_rhotic_glide`), because the move into the rhotic is real and as large as a diphthong's glide. Each point carries a `glide` column (`mono` / `diph` / `rhotic`); the plots draw `rhotic` arrows dashed behind their own `showRhotic` toggle, and `_decide` never promotes an r-colored set to diphthong. Disyllabic tokens (leTTER) stay points. In the `diphthongs` report, `final` reads `rhotic` for these sets.
+
 ### Label Format
 
 Labels follow the pattern `LEXICAL_SET_word` (e.g., `FLEECE_beat`, `TRAP_cat`). Diphthong measurements are marked with `:1` and `:2` suffixes. Disyllabic words are prefixed with `2` (e.g., `2haPPY_coffee`, `2leTTER_butter`).

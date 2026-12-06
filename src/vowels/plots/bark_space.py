@@ -4,12 +4,12 @@ import altair as alt
 import plotly.graph_objects as go
 import polars as pl
 
-from ..aggregate import load_points
+from ..aggregate import GLIDE_DIPH, GLIDE_RHOTIC, load_points
 from ..bark import add_bark_dims
 from ..paths import session_dir, standards_file
 from ..schema import GROUPS, Dialect, Wells
 from .ellipse import precompute_ellipse
-from .vowel_space import _inject_controls, _text_color
+from .vowel_space import GLIDE_ON, _inject_controls, _text_color, glide_dash, has_glide
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -160,6 +160,9 @@ def build_bark_chart(lf: pl.LazyFrame, session: str) -> go.Figure:
             if sub_df.is_empty():
                 continue
 
+            # One kind per set: the mono/diph/rhotic call is made per set.
+            vtype: str = "rhotic" if sub_df["glide"][0] == GLIDE_RHOTIC else "diph"
+            dash: str = "dash" if vtype == "rhotic" else "solid"
             tokens: list[str] = sub_df["token"].unique().to_list()
             # A None entry breaks the plotly line, so each token draws separately.
             x_segs: list[float | None] = []
@@ -182,12 +185,12 @@ def build_bark_chart(lf: pl.LazyFrame, session: str) -> go.Figure:
                         y=y_segs,
                         z=z_segs,
                         mode="lines+markers",
-                        line={"color": c, "width": 2},
+                        line={"color": c, "width": 2, "dash": dash},
                         marker={"size": 3, "color": c, "opacity": 0.6},
                         name=s,
                         legendgroup=s,
                         showlegend=False,
-                        meta={"set": s, "vtype": "diph", "kind": "tokens"},
+                        meta={"set": s, "vtype": vtype, "kind": "tokens"},
                         hovertemplate=(
                             f"({s})<br>"
                             "Openness: %{y:.2f}<br>"
@@ -215,7 +218,7 @@ def build_bark_chart(lf: pl.LazyFrame, session: str) -> go.Figure:
                         y=dm["Openness"].to_list(),
                         z=dm["Roundness"].to_list(),
                         mode="lines+markers",
-                        line={"color": c, "width": 5},
+                        line={"color": c, "width": 5, "dash": dash},
                         marker={
                             "size": 8,
                             "color": c,
@@ -226,7 +229,7 @@ def build_bark_chart(lf: pl.LazyFrame, session: str) -> go.Figure:
                         name=s,
                         legendgroup=s,
                         showlegend=False,
-                        meta={"set": s, "vtype": "diph", "kind": "means"},
+                        meta={"set": s, "vtype": vtype, "kind": "means"},
                         hovertemplate=(
                             f"<b>{s}</b> mean<br>"
                             "Openness: %{y:.2f}<br>"
@@ -253,7 +256,7 @@ def build_bark_chart(lf: pl.LazyFrame, session: str) -> go.Figure:
 
 
 def _inject_bark_controls(
-    html: str, *, has_diph: bool, set_colors: dict[str, str]
+    html: str, *, has_diph: bool, has_rhotic: bool, set_colors: dict[str, str]
 ) -> str:
     def btn(sig: str, label: str) -> str:
         return f'<button class="vt-btn active" data-signal="{sig}">{label}</button>'
@@ -269,6 +272,8 @@ def _inject_bark_controls(
     type_html: str = btn("showMono", "Monophthongs")
     if has_diph:
         type_html += btn("showDiph", "Diphthongs")
+    if has_rhotic:
+        type_html += btn("showRhotic", "R-coloured")
 
     groups_with_data: list[tuple[str, str]] = [
         (
@@ -335,7 +340,8 @@ def _inject_bark_controls(
     js: str = (
         "<script>"
         "function setupToggles(gd){"
-        "var state={showWords:true,showMeans:true,showMono:true,showDiph:true};"
+        "var state={showWords:true,showMeans:true,showMono:true,showDiph:true,"
+        "showRhotic:true};"
         "function isOn(t){"
         "var m=t.meta||{};"
         "if(!m.set)return true;"
@@ -345,8 +351,9 @@ def _inject_bark_controls(
         "if(m.kind==='tokens'&&!state.showWords)return false;"
         "if(m.kind==='means'&&!state.showMeans)return false;"
         "}"
-        "if(m.vtype==='diph'){"
-        "if(!state.showDiph)return false;"
+        "if(m.vtype==='diph'||m.vtype==='rhotic'){"
+        "if(m.vtype==='diph'&&!state.showDiph)return false;"
+        "if(m.vtype==='rhotic'&&!state.showRhotic)return false;"
         "if(m.kind==='tokens'&&!state.showWords)return false;"
         "if(m.kind==='means'&&!state.showMeans)return false;"
         "}"
@@ -408,9 +415,8 @@ def _inject_bark_controls(
 
 def save_bark_chart(session: str, dialect: Dialect) -> None:
     lf: pl.LazyFrame = _load_formants(session, dialect)
-    has_diph: bool = not (
-        lf.filter(pl.col.label.str.contains(":")).limit(1).collect().is_empty()
-    )
+    has_diph: bool = has_glide(lf, GLIDE_DIPH)
+    has_rhotic: bool = has_glide(lf, GLIDE_RHOTIC)
     all_sets: list[str] = sorted(lf.select("set").unique().collect()["set"].to_list())
     set_colors: dict[str, str] = {s: Wells[s].color for s in all_sets}
 
@@ -421,7 +427,9 @@ def save_bark_chart(session: str, dialect: Dialect) -> None:
         full_html=True,
         post_script=f"setupToggles(document.getElementById('{DIV_ID}'));",
     )
-    html = _inject_bark_controls(html, has_diph=has_diph, set_colors=set_colors)
+    html = _inject_bark_controls(
+        html, has_diph=has_diph, has_rhotic=has_rhotic, set_colors=set_colors
+    )
 
     out_path: Path = session_dir(session) / f"{session}_bark_space.html"
     out_path.write_text(html)
@@ -564,7 +572,7 @@ def _projection_chart(
     if not (diph_lf.limit(1).collect().is_empty()):
         diph_means_lf: pl.LazyFrame = (
             diph_lf
-            .group_by(["set", "point_num"])
+            .group_by(["set", "glide", "point_num"])
             .agg(pl.col(x_col).mean(), pl.col(y_col).mean())
             .sort(["set", "point_num"])
         )
@@ -592,7 +600,7 @@ def _projection_chart(
             .rename({x_col: f"{x_col}_s", y_col: f"{y_col}_s"})
         )
         pt2_t: pl.LazyFrame = diph_lf.filter(pl.col("point_num") == 2).select(
-            "token", "set", x_col, y_col, "word"
+            "token", "set", "glide", x_col, y_col, "word"
         )
         tok_arr: pl.LazyFrame = pt2_t.join(pt1_t, on=["token", "set"]).with_columns(
             _proj_angle_expr(x_col, y_col, x_rng, y_rng, x_rev, y_rev)
@@ -605,7 +613,7 @@ def _projection_chart(
             .rename({x_col: f"{x_col}_s", y_col: f"{y_col}_s"})
         )
         pt2_m: pl.LazyFrame = diph_means_lf.filter(pl.col("point_num") == 2).select(
-            "set", x_col, y_col
+            "set", "glide", x_col, y_col
         )
         mean_arr: pl.LazyFrame = pt2_m.join(pt1_m, on="set").with_columns(
             _proj_angle_expr(x_col, y_col, x_rng, y_rng, x_rev, y_rev)
@@ -624,6 +632,7 @@ def _projection_chart(
                 x=alt.X(f"{x_col}:Q", scale=x_sc),
                 y=alt.Y(f"{y_col}:Q", scale=y_sc),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
+                strokeDash=glide_dash(),
                 detail="token:N",
                 order=alt.Order("point_num:O"),
                 opacity=alt
@@ -672,6 +681,7 @@ def _projection_chart(
                 x=alt.X(f"{x_col}:Q", scale=x_sc),
                 y=alt.Y(f"{y_col}:Q", scale=y_sc),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
+                strokeDash=glide_dash(2.0),
                 detail="set:N",
                 order=alt.Order("point_num:O"),
                 opacity=alt
@@ -747,6 +757,7 @@ def build_bark_projections(lf: pl.LazyFrame, session: str) -> alt.HConcatChart:
     means_param: alt.Parameter = alt.param(name="showMeans", value=True)
     mono_param: alt.Parameter = alt.param(name="showMono", value=True)
     diph_param: alt.Parameter = alt.param(name="showDiph", value=True)
+    rhotic_param: alt.Parameter = alt.param(name="showRhotic", value=True)
     set_params: dict[str, alt.Parameter] = {
         s: alt.param(name=f"show_{s}", value=True) for s in all_sets
     }
@@ -757,8 +768,8 @@ def build_bark_projections(lf: pl.LazyFrame, session: str) -> alt.HConcatChart:
     mono_vis: str = f"showWords && showMono && ({sets})"
     means_vis: str = f"showMeans && showMono && ({sets})"
     ellipse_vis: str = f"showMono && ({sets})"
-    diph_vis: str = f"showWords && showDiph && ({sets})"
-    diph_means_vis: str = f"showMeans && showDiph && ({sets})"
+    diph_vis: str = f"showWords && {GLIDE_ON} && ({sets})"
+    diph_means_vis: str = f"showMeans && {GLIDE_ON} && ({sets})"
 
     std_lf: pl.LazyFrame = _load_std(["Frontness", "Roundness"])
 
@@ -785,7 +796,12 @@ def build_bark_projections(lf: pl.LazyFrame, session: str) -> alt.HConcatChart:
             projection("Openness", "Roundness"),
         )
         .add_params(
-            words_param, means_param, mono_param, diph_param, *set_params.values()
+            words_param,
+            means_param,
+            mono_param,
+            diph_param,
+            rhotic_param,
+            *set_params.values(),
         )
         .properties(title=f"Bark Z Projections — {session}")
         .configure_view(strokeWidth=0)
@@ -794,11 +810,14 @@ def build_bark_projections(lf: pl.LazyFrame, session: str) -> alt.HConcatChart:
 
 def save_bark_projections(session: str, dialect: Dialect) -> None:
     lf: pl.LazyFrame = _load_formants(session, dialect)
-    has_diph: bool = lf.select("label").collect()["label"].str.contains(":").any()
+    has_diph: bool = has_glide(lf, GLIDE_DIPH)
+    has_rhotic: bool = has_glide(lf, GLIDE_RHOTIC)
     all_sets: list[str] = sorted(lf.select("set").unique().collect()["set"].to_list())
     set_colors: dict[str, str] = {s: Wells[s].color for s in all_sets}
 
     out_path: Path = session_dir(session) / f"{session}_bark_projections.html"
     html: str = build_bark_projections(lf, session).to_html()
-    html = _inject_controls(html, has_diph=has_diph, set_colors=set_colors)
+    html = _inject_controls(
+        html, has_diph=has_diph, has_rhotic=has_rhotic, set_colors=set_colors
+    )
     out_path.write_text(html)

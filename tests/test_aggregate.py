@@ -19,6 +19,7 @@ from vowels.aggregate import (
     token_displacement,
 )
 from vowels.bark import add_bark_dims
+from vowels.schema import Dialect
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -177,6 +178,7 @@ def test_points_from_trajectory_classifies_then_collapses() -> None:
         "label",
         "set",
         "word",
+        "glide",
         "F0",
         "F0_ref",
         "F1",
@@ -191,6 +193,52 @@ def test_points_from_trajectory_classifies_then_collapses() -> None:
     assert "PRICE_buy:2" in labels["label"]
     assert "TRAP_cat" in labels["label"]
     assert "TRAP_cat:1" not in labels["label"]
+    glide: dict[str, str] = dict(points.select("label", "glide").collect().iter_rows())
+    assert glide["PRICE_buy:1"] == "diph"
+    assert glide["TRAP_cat"] == "mono"
+
+
+def _rhotic_traj() -> pl.LazyFrame:
+    # A flat NORTH (no measurable glide at all) and a disyllabic leTTER, both
+    # r-coloured sets in GA.
+    return pl.concat([
+        *_baseline_tokens(),
+        _token(4, "NORTH_war", 600, 900),
+        _token(5, "2leTTER_butter", 500, 1400),
+    ]).lazy()
+
+
+def test_rhotic_dialect_draws_r_coloured_sets_as_rhotic_arrows() -> None:
+    # Under GA every r-coloured set is drawn onset -> offset as a rhotic
+    # arrow, however small its displacement -- it is not a diphthong call.
+    points: pl.DataFrame = points_from_trajectory(
+        _rhotic_traj(), dialect=Dialect.GA
+    ).collect()
+    north: pl.DataFrame = points.filter(pl.col("set") == "NORTH")
+    assert sorted(north["label"].to_list()) == ["NORTH_war:1", "NORTH_war:2"]
+    assert north["glide"].unique().to_list() == ["rhotic"]
+    # A disyllabic token is measured on one syllable only: still a point.
+    letter: pl.DataFrame = points.filter(pl.col("set") == "leTTER")
+    assert letter["label"].to_list() == ["2leTTER_butter"]
+    assert letter["glide"].to_list() == ["mono"]
+
+
+def test_non_rhotic_dialect_keeps_r_coloured_sets_as_points() -> None:
+    points: pl.DataFrame = points_from_trajectory(
+        _rhotic_traj(), dialect=Dialect.RP
+    ).collect()
+    north: pl.DataFrame = points.filter(pl.col("set") == "NORTH")
+    assert north["label"].to_list() == ["NORTH_war"]
+    assert north["glide"].to_list() == ["mono"]
+
+
+def test_rhotic_set_is_never_promoted_to_diphthong() -> None:
+    # A big F2 sweep in an r-coloured set is the rhotic, not a gliding nucleus.
+    traj: pl.LazyFrame = pl.concat([
+        *_baseline_tokens(),
+        _token(4, "FORCE_force", 500, np.linspace(800, 2400, 11)),
+    ]).lazy()
+    assert classify_sets(traj, dialect=Dialect.GA)["FORCE"] is False
 
 
 def test_displacement_small_for_monophthong() -> None:
@@ -363,6 +411,17 @@ def test_diphthong_report_columns_and_flip(tmp_path, monkeypatch) -> None:
     assert goat["canonical"] == "diphthong"
     assert goat["final"] == "monophthong"
     assert goat["flipped"] is True
+
+
+def test_diphthong_report_marks_rhotic_sets(tmp_path, monkeypatch) -> None:
+    d: Path = tmp_path / "sR"
+    d.mkdir()
+    _rhotic_traj().sink_parquet(d / "sR_formants.parquet")
+    monkeypatch.setattr(aggregate, "session_dir", lambda _session: d)
+    report: pl.DataFrame = diphthong_report("sR", dialect=Dialect.GA)
+    final: dict[str, str] = dict(report.select("set", "final").iter_rows())
+    assert final["NORTH"] == "rhotic"
+    assert final["leTTER"] == "monophthong"  # disyllabic: drawn as a point
 
 
 def test_baseline_bars_calculation(tmp_path, monkeypatch) -> None:

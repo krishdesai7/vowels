@@ -160,15 +160,15 @@ def extract_formants(session: str, gender: Gender = Gender.M) -> None:
         tokens.append((label, t1, t2, part, candidates(part, settings)))
 
     by_set: dict[str, list[int]] = {}
-    for idx, (label, *_rest) in enumerate(tokens):
+    for idx, (label, *_rest) in enumerate(iterable=tokens):
         by_set.setdefault(get_set_name(normalize_label(label)[0]), []).append(idx)
     chosen: dict[int, Track] = {}
     for members in by_set.values():
-        picks: list[Track] = pick_shared([tokens[m][4] for m in members])
+        picks: list[Track] = pick_shared(per_token=[tokens[m][4] for m in members])
         chosen.update(zip(members, picks, strict=True))
 
     rows: list[dict] = []
-    for token_id, (label, t1, t2, part, _cands) in enumerate(tokens):
+    for token_id, (label, t1, t2, part, _cands) in enumerate(iterable=tokens):
         track: Track = chosen[token_id]
         winner_df: pl.DataFrame = track_to_df(track)
         f0: NDArray[np.double] = frame_f0(part, track.time, settings.pitch_floor)
@@ -176,4 +176,4 @@ def extract_formants(session: str, gender: Gender = Gender.M) -> None:
 
     if not rows:
         return
-    pl.DataFrame(rows).write_parquet(d / f"{session}_formants.parquet")
+    pl.DataFrame(data=rows).write_parquet(file=d / f"{session}_formants.parquet")

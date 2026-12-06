@@ -9,7 +9,14 @@ from ..bark import add_bark_dims
 from ..paths import session_dir, standards_file
 from ..schema import GROUPS, Dialect, Wells
 from .ellipse import precompute_ellipse
-from .vowel_space import GLIDE_ON, _inject_controls, _text_color, glide_dash, has_glide
+from .vowel_space import (
+    GLIDE_ON,
+    _inject_controls,
+    _text_color,
+    domain_anchor,
+    glide_dash,
+    has_glide,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -504,36 +511,48 @@ def _projection_chart(
                     "idx": k,
                 })
 
-    layers: list[alt.Chart] = [ref_layer]
+    layers: list[alt.Chart] = [
+        domain_anchor(
+            [
+                mono_lf,
+                diph_lf,
+                pl.LazyFrame(
+                    ellipse_records,
+                    schema={x_col: pl.Float64, y_col: pl.Float64},
+                ),
+            ],
+            x_enc,
+            y_enc,
+            [x_col, y_col],
+        ),
+        ref_layer,
+    ]
     if ellipse_records:
         layers.append(
             alt
             .Chart(pl.DataFrame(ellipse_records))
-            .mark_line(filled=True, fillOpacity=0.12, strokeWidth=1.5)
+            .mark_line(filled=True, fillOpacity=0.12, strokeWidth=1.5, opacity=0.7)
+            .transform_filter(ellipse_vis)
             .encode(
                 x=alt.X(f"{x_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[x_col])),
                 y=alt.Y(f"{y_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[y_col])),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
                 detail="set:N",
                 order=alt.Order("idx:O"),
-                opacity=alt
-                .when(ellipse_vis)
-                .then(alt.value(0.7))
-                .otherwise(alt.value(0.0)),
             )
         )
 
     layers.extend((
         alt
         .Chart(mono_lf.collect())
-        .mark_circle(size=60, stroke="white", strokeWidth=0.5)
+        .mark_circle(size=60, stroke="white", strokeWidth=0.5, opacity=0.85)
+        .transform_filter(mono_vis)
         .encode(
             x=x_enc,
             y=y_enc,
             color=alt.Color(
                 "set:N", scale=color_scale, legend=alt.Legend(title="Lexical set")
             ),
-            opacity=alt.when(mono_vis).then(alt.value(0.85)).otherwise(alt.value(0.0)),
             tooltip=[
                 alt.Tooltip("word:N", title="Word"),
                 alt.Tooltip("set:N", title="Set"),
@@ -550,13 +569,18 @@ def _projection_chart(
             .collect()
         )
         .mark_point(
-            shape="diamond", size=200, filled=True, stroke="white", strokeWidth=1.5
+            shape="diamond",
+            size=200,
+            filled=True,
+            stroke="white",
+            strokeWidth=1.5,
+            opacity=1.0,
         )
+        .transform_filter(means_vis)
         .encode(
             x=alt.X(f"{x_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[x_col])),
             y=alt.Y(f"{y_col}:Q", scale=alt.Scale(reverse=_AXIS_REVERSED[y_col])),
             color=alt.Color("set:N", scale=color_scale, legend=None),
-            opacity=alt.when(means_vis).then(alt.value(1.0)).otherwise(alt.value(0.0)),
             tooltip=[
                 alt.Tooltip("set:N", title="Set"),
                 alt.Tooltip(
@@ -627,7 +651,8 @@ def _projection_chart(
             # Token lines
             alt
             .Chart(diph_lf.collect())
-            .mark_line(strokeWidth=1.5)
+            .mark_line(strokeWidth=1.5, opacity=0.4)
+            .transform_filter(diph_vis)
             .encode(
                 x=alt.X(f"{x_col}:Q", scale=x_sc),
                 y=alt.Y(f"{y_col}:Q", scale=y_sc),
@@ -635,37 +660,27 @@ def _projection_chart(
                 strokeDash=glide_dash(),
                 detail="token:N",
                 order=alt.Order("point_num:O"),
-                opacity=alt
-                .when(diph_vis)
-                .then(alt.value(0.4))
-                .otherwise(alt.value(0.0)),
             ),
             # Start dots at point 1
             alt
             .Chart(diph_lf.filter(pl.col("point_num") == 1).collect())
-            .mark_point(shape="circle", size=25, filled=True)
+            .mark_point(shape="circle", size=25, filled=True, opacity=0.5)
+            .transform_filter(diph_vis)
             .encode(
                 x=alt.X(f"{x_col}:Q", scale=x_sc),
                 y=alt.Y(f"{y_col}:Q", scale=y_sc),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
-                opacity=alt
-                .when(diph_vis)
-                .then(alt.value(0.5))
-                .otherwise(alt.value(0.0)),
             ),
             # Arrowhead triangles at point 2
             alt
             .Chart(tok_arr.collect())
-            .mark_point(shape="triangle", size=60, filled=True)
+            .mark_point(shape="triangle", size=60, filled=True, opacity=0.7)
+            .transform_filter(diph_vis)
             .encode(
                 x=alt.X(f"{x_col}:Q", scale=x_sc),
                 y=alt.Y(f"{y_col}:Q", scale=y_sc),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
                 angle=alt.Angle("angle:Q", scale=ang_scale),
-                opacity=alt
-                .when(diph_vis)
-                .then(alt.value(0.7))
-                .otherwise(alt.value(0.0)),
                 tooltip=[
                     alt.Tooltip("word:N", title="Word"),
                     alt.Tooltip("set:N", title="Set"),
@@ -676,7 +691,8 @@ def _projection_chart(
             # Mean line
             alt
             .Chart(diph_means_lf.collect())
-            .mark_line(strokeWidth=5)
+            .mark_line(strokeWidth=5, opacity=0.9)
+            .transform_filter(diph_means_vis)
             .encode(
                 x=alt.X(f"{x_col}:Q", scale=x_sc),
                 y=alt.Y(f"{y_col}:Q", scale=y_sc),
@@ -684,10 +700,6 @@ def _projection_chart(
                 strokeDash=glide_dash(2.0),
                 detail="set:N",
                 order=alt.Order("point_num:O"),
-                opacity=alt
-                .when(diph_means_vis)
-                .then(alt.value(0.9))
-                .otherwise(alt.value(0.0)),
             ),
             # Mean arrowhead at point 2
             alt
@@ -698,16 +710,14 @@ def _projection_chart(
                 filled=True,
                 stroke="white",
                 strokeWidth=1.5,
+                opacity=1.0,
             )
+            .transform_filter(diph_means_vis)
             .encode(
                 x=alt.X(f"{x_col}:Q", scale=x_sc),
                 y=alt.Y(f"{y_col}:Q", scale=y_sc),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
                 angle=alt.Angle("angle:Q", scale=ang_scale),
-                opacity=alt
-                .when(diph_means_vis)
-                .then(alt.value(1.0))
-                .otherwise(alt.value(0.0)),
                 tooltip=[
                     alt.Tooltip("set:N", title="Set"),
                     alt.Tooltip(

@@ -37,6 +37,19 @@ def has_glide(lf: pl.LazyFrame, glide: str) -> bool:
     return not lf.filter(pl.col("glide") == glide).limit(1).collect().is_empty()
 
 
+def domain_anchor(
+    frames: list[pl.LazyFrame], x: alt.X, y: alt.Y, cols: list[str]
+) -> alt.Chart:
+    """Invisible, tooltip-less layer holding every toggleable mark's position.
+
+    Toggles hide marks by filtering them out (an opacity-0 mark still answers
+    hover with its tooltip), which would otherwise shrink the shared scale
+    domains to whatever is left visible. This layer keeps the axes fixed.
+    """
+    data: pl.DataFrame = pl.concat([f.select(cols) for f in frames]).collect()
+    return alt.Chart(data).mark_point(opacity=0).encode(x=x, y=y)
+
+
 def _text_color(hex_color: str) -> str:
     r, g, b = int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16)
     return "#333" if (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55 else "white"
@@ -110,22 +123,33 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
                     "idx": k,
                 })
 
-    layers: list[alt.Chart] = [ref_layer]
+    layers: list[alt.Chart] = [
+        domain_anchor(
+            [
+                lf,
+                pl.LazyFrame(
+                    ellipse_records, schema={"F2": pl.Float64, "F1": pl.Float64}
+                ),
+            ],
+            alt.X("F2:Q", scale=alt.Scale(reverse=True)),
+            alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
+            ["F2", "F1"],
+        ),
+        ref_layer,
+    ]
 
     if ellipse_records:
         layers.append(
             alt
             .Chart(pl.DataFrame(ellipse_records))
-            .mark_line(filled=True, fillOpacity=0.12, strokeWidth=1.5)
+            .mark_line(filled=True, fillOpacity=0.12, strokeWidth=1.5, opacity=0.7)
+            .transform_filter(ellipse_vis)
             .encode(
                 x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
                 y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
                 detail="set:N",
                 order=alt.Order("idx:O"),
-                opacity=(
-                    alt.when(ellipse_vis).then(alt.value(0.7)).otherwise(alt.value(0.0))
-                ),
             )
         )
 
@@ -133,15 +157,13 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
         # Layer 3: Monophthong tokens
         alt
         .Chart(mono_lf.collect())
-        .mark_circle(size=60, stroke="white", strokeWidth=0.5)
+        .mark_circle(size=60, stroke="white", strokeWidth=0.5, opacity=0.85)
+        .transform_filter(mono_vis)
         .encode(
             x=alt.X("F2:Q", scale=alt.Scale(reverse=True), title="F2 (Hz)"),
             y=alt.Y("F1:Q", scale=alt.Scale(reverse=True), title="F1 (Hz)"),
             color=alt.Color(
                 "set:N", scale=color_scale, legend=alt.Legend(title="Lexical set")
-            ),
-            opacity=(
-                alt.when(mono_vis).then(alt.value(0.85)).otherwise(alt.value(0.0))
             ),
             tooltip=[
                 alt.Tooltip("word:N", title="Word"),
@@ -157,15 +179,18 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
             mono_lf.group_by("set").agg(pl.col.F1.mean(), pl.col.F2.mean()).collect()
         )
         .mark_point(
-            shape="diamond", size=200, filled=True, stroke="white", strokeWidth=1.5
+            shape="diamond",
+            size=200,
+            filled=True,
+            stroke="white",
+            strokeWidth=1.5,
+            opacity=1.0,
         )
+        .transform_filter(means_vis)
         .encode(
             x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
             y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
             color=alt.Color("set:N", scale=color_scale, legend=None),
-            opacity=(
-                alt.when(means_vis).then(alt.value(1.0)).otherwise(alt.value(0.0))
-            ),
             tooltip=[
                 alt.Tooltip("set:N", title="Set"),
                 alt.Tooltip("F1:Q", title="F1 mean (Hz)", format=".0f"),
@@ -254,7 +279,8 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
             # Token lines
             alt
             .Chart(diph_lf.collect())
-            .mark_line(strokeWidth=1.5)
+            .mark_line(strokeWidth=1.5, opacity=0.4)
+            .transform_filter(diph_vis)
             .encode(
                 x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
                 y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
@@ -262,37 +288,27 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
                 strokeDash=glide_dash(),
                 detail="token:N",
                 order=alt.Order("point_num:O"),
-                opacity=alt
-                .when(diph_vis)
-                .then(alt.value(0.4))
-                .otherwise(alt.value(0.0)),
             ),
             # Start dots at point 1
             alt
             .Chart(diph_lf.filter(pl.col("point_num") == 1).collect())
-            .mark_point(shape="circle", size=25, filled=True)
+            .mark_point(shape="circle", size=25, filled=True, opacity=0.5)
+            .transform_filter(diph_vis)
             .encode(
                 x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
                 y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
-                opacity=alt
-                .when(diph_vis)
-                .then(alt.value(0.5))
-                .otherwise(alt.value(0.0)),
             ),
             # Arrowhead triangles at point 2
             alt
             .Chart(tok_arr.collect())
-            .mark_point(shape="triangle", size=60, filled=True)
+            .mark_point(shape="triangle", size=60, filled=True, opacity=0.7)
+            .transform_filter(diph_vis)
             .encode(
                 x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
                 y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
                 angle=alt.Angle("angle:Q", scale=ang_scale),
-                opacity=alt
-                .when(diph_vis)
-                .then(alt.value(0.7))
-                .otherwise(alt.value(0.0)),
                 tooltip=[
                     alt.Tooltip("word:N", title="Word"),
                     alt.Tooltip("set:N", title="Set"),
@@ -303,7 +319,8 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
             # Mean line
             alt
             .Chart(diph_means_lf.collect())
-            .mark_line(strokeWidth=5)
+            .mark_line(strokeWidth=5, opacity=0.9)
+            .transform_filter(diph_means_vis)
             .encode(
                 x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
                 y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
@@ -311,10 +328,6 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
                 strokeDash=glide_dash(2.0),
                 detail="set:N",
                 order=alt.Order("point_num:O"),
-                opacity=alt
-                .when(diph_means_vis)
-                .then(alt.value(0.9))
-                .otherwise(alt.value(0.0)),
             ),
             # Mean arrowhead at point 2
             alt
@@ -325,16 +338,14 @@ def build_chart(lf: pl.LazyFrame, session: str) -> alt.LayerChart | alt.FacetCha
                 filled=True,
                 stroke="white",
                 strokeWidth=1.5,
+                opacity=1.0,
             )
+            .transform_filter(diph_means_vis)
             .encode(
                 x=alt.X("F2:Q", scale=alt.Scale(reverse=True)),
                 y=alt.Y("F1:Q", scale=alt.Scale(reverse=True)),
                 color=alt.Color("set:N", scale=color_scale, legend=None),
                 angle=alt.Angle("angle:Q", scale=ang_scale),
-                opacity=alt
-                .when(diph_means_vis)
-                .then(alt.value(1.0))
-                .otherwise(alt.value(0.0)),
                 tooltip=[
                     alt.Tooltip("set:N", title="Set"),
                     alt.Tooltip("F1:Q", title="F1 mean (Hz)", format=".0f"),

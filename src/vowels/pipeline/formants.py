@@ -37,19 +37,20 @@ _PLACEHOLDER_LABELS: frozenset[str] = frozenset({"silent", "sounding"})
 def parse_labels(df: pl.LazyFrame) -> pl.LazyFrame:
     return (
         df
-        .with_columns(pl.col("label").str.split_exact("_", 1).alias("parts"))
+        .with_columns(pl.col.label.str.split_exact(by="_", n=1).alias(name="parts"))
         .with_columns(
-            pl.col("parts").struct.field("field_0").alias("raw_set"),
-            pl.col("parts").struct.field("field_1").alias("raw_word"),
+            pl.col.parts.struct.field(name="field_0").alias(name="raw_set"),
+            pl.col.parts.struct.field(name="field_1").alias(name="raw_word"),
         )
         .drop("parts")
         .with_columns(
-            pl
-            .col("raw_set")
-            .str.replace_all(r":\d+", "")
-            .str.replace(r"^2([A-Za-z])", "$1")
-            .alias("set"),
-            pl.col("raw_word").str.replace_all(r":\d+", "").alias("word"),
+            pl.col.raw_set.str
+            .replace_all(pattern=r":\d+", value="")
+            .str.replace(pattern=r"^2([A-Za-z])", value="$1")
+            .alias(name="set"),
+            pl.col.raw_word.str.replace_all(pattern=r":\d+", value="").alias(
+                name="word"
+            ),
         )
         .drop(["raw_set", "raw_word"])
     )

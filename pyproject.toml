@@ -9,10 +9,10 @@
     "fasttrackpy>=0.6.1",
     "ipykernel>=7.4.0",
     "numpy>=2.5.5",
-    "plotly>=7.1",
+    "plotly>=7.2",
     "polars>=1.44.2",
     "praat-parselmouth>=0.4.7",
-    "typer>=0.29.2",
+    "typer>=0.29.3",
   ]
 
 

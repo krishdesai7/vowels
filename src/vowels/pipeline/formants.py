@@ -131,9 +131,9 @@ def extract_formants(session: str, gender: Gender = Gender.M) -> None:
     wav_path: Path = d / f"{session}.wav"
     tg_path: Path = d / f"{session}_labeled.TextGrid"
     settings: TrackSettings = _gender_params(gender)
-    sound: parselmouth.Sound = parselmouth.Sound(path=wav_path.as_posix())
+    sound: parselmouth.Sound = parselmouth.Sound(wav_path.as_posix())
 
-    tg: parselmouth.TextGrid = parselmouth.read(path=tg_path.as_posix())
+    tg: parselmouth.TextGrid = parselmouth.read(tg_path.as_posix())
     labeled_tier: int = 1
     n_intervals: int = parselmouth.praat.call(
         tg, "Get number of intervals", labeled_tier
